@@ -69,21 +69,23 @@ export type Uptime = {
   days: (number | null)[]; // last 30 days, oldest first: share up that day, null = no checks
 };
 
-// The first check still in the 30-day window, so the page can say how long it has really measured.
-export function measuredSince(db: DatabaseSync): number | null {
-  const row = db.prepare("SELECT MIN(ts) AS ts FROM checks WHERE ts >= ?").get(Math.floor(Date.now() / 1000) - 30 * DAY) as { ts: number | null } | undefined;
-  return row?.ts ?? null;
+// The first check of each site (90 days kept), so a page can say how long it has really measured.
+export function firstChecks(db: DatabaseSync): Map<string, number> {
+  const rows = db.prepare("SELECT site, MIN(ts) AS ts FROM checks GROUP BY site").all() as { site: string; ts: number }[];
+  return new Map(rows.map((r) => [r.site, r.ts]));
+}
+
+// Start of the 30 bars: local midnight 29 days ago, so "today" on the page is the day here in Slovakia.
+export function windowStart() {
+  const offset = -new Date().getTimezoneOffset() * 60;
+  return { offset, today: Math.floor((Date.now() / 1000 + offset) / DAY), from: (Math.floor((Date.now() / 1000 + offset) / DAY) - 29) * DAY - offset };
 }
 
 type DayRow = { site: string; day: number; up: number; n: number };
 type LastRow = { site: string; ts: number; ok: number; ms: number | null };
 
 export function uptime(db: DatabaseSync): Uptime[] {
-  const now = Math.floor(Date.now() / 1000);
-  // Days follow local midnight so "today" on the page is the visitor's day here in Slovakia.
-  const offset = -new Date().getTimezoneOffset() * 60;
-  const today = Math.floor((now + offset) / DAY);
-  const from = (today - 29) * DAY - offset;
+  const { offset, today, from } = windowStart();
   const perDay = db
     .prepare("SELECT site, CAST((ts + ?) / 86400 AS INTEGER) AS day, SUM(ok) AS up, COUNT(*) AS n FROM checks WHERE ts >= ? GROUP BY site, day")
     .all(offset, from) as DayRow[];

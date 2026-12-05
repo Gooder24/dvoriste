@@ -6,7 +6,7 @@ import { SITES, type Uptime } from "./sites.ts";
 // Cloudflare caches /static for a day, so the stylesheet link carries a hash of its content.
 const CSS_V = createHash("sha256").update(readFileSync(new URL("../static/style.css", import.meta.url))).digest("hex").slice(0, 10);
 
-export type Measured = { up: Uptime[]; since: number | null };
+export type Measured = { up: Uptime[]; first: Map<string, number>; from: number };
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 const clock = (ts: number) =>
@@ -50,19 +50,19 @@ export function siteRows({ up }: Measured, open: boolean) {
     .join("\n");
 }
 
-// What the bars and percentages cover, judged on the rows the page shows: 30 days once every one of them
-// has checks, until then the real start.
-function coverage({ up, since }: Measured, ids: readonly string[]) {
+// What the bars and percentages cover, judged only on the rows the page shows: the whole 30 days once
+// these sites were checked before the first bar, until then the real start.
+function coverage({ up, first, from }: Measured, ids: readonly string[]) {
   const shown = up.filter((u) => ids.includes(u.id));
   const ts = Math.max(0, ...shown.map((u) => u.checked ?? 0));
-  if (!ts || since === null) return "Prvá kontrola o chvíľu.";
+  const starts = ids.map((id) => first.get(id)).filter((t) => t !== undefined);
+  if (!ts || !starts.length) return "Prvá kontrola o chvíľu.";
+  const since = Math.min(...starts);
   const day = (t: number) => new Date(t * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" });
-  const everyDay = shown[0]?.days.every((_, i) => shown.some((u) => u.days[i] !== null)) ?? false;
-  const span = everyDay
-    ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň."
-    : Date.now() / 1000 - since > 29 * 86_400
-      ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň, tmavé dni sú bez meraní."
-      : `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni sú bez meraní.`;
+  const gaps = shown.some((u) => u.days.some((d) => d === null));
+  const span = since > from
+    ? `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni sú bez meraní.`
+    : `Dostupnosť za posledných 30 dní, každý pásik je jeden deň${gaps ? ", tmavé dni sú bez meraní" : ""}.`;
   return `${span} Posledná kontrola ${clock(ts)}.`;
 }
 const PUBLIC = SITES.filter((s) => s.open).map((s) => s.id);

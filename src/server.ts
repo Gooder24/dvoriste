@@ -8,7 +8,7 @@ import { extname, join } from "node:path";
 import { accessEmail } from "./access.ts";
 import { machines } from "./machines.ts";
 import { home, stroje } from "./pages.ts";
-import { checkAll, measuredSince, openDb, uptime } from "./sites.ts";
+import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -21,7 +21,7 @@ const HTML = "text/html; charset=utf-8";
 // The /stroje client, compiled from src/client/stroje.ts by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
 
-const measured = () => ({ up: uptime(db), since: measuredSince(db) });
+const measured = () => ({ up: uptime(db), first: firstChecks(db), from: windowStart().from });
 
 async function check() {
   try {
