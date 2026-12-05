@@ -6,7 +6,8 @@ Cloudflare Access (`/stroje`) aj živé zaťaženie mojich strojov z Prehľadu d
 - Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
 - Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
 - Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
-- Staré odkazy spevníka (`dvoriste.xyz/<čokoľvek>`) presmeruje na `spevnik.dvoriste.xyz`.
+- Spevník ostáva na tej istej adrese: Apache na hp (`/etc/apache2/sites-available/spevnik.conf`) posiela sem len
+  `/`, `/static/…`, `/stroje…` a `/robots.txt`, všetko ostatné obslúži spevník sám (jeho začiatok je `/index.php`).
 
 ```sh
 bun install && bun run check   # typy
