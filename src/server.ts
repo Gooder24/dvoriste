@@ -81,9 +81,11 @@ function crossSite(req: IncomingMessage) {
   if (site !== undefined && site !== "same-origin" && site !== "none") return true;
   const origin = req.headers.origin;
   if (origin === undefined) return false;
-  const host = (req.headers.host ?? "").toLowerCase().replace(/:(80|443)$/, "");
   try {
-    return new URL(origin).host !== host;
+    const o = new URL(origin);
+    const port = o.protocol === "https:" ? ":443" : ":80"; // the default port of the origin's own scheme
+    const host = (req.headers.host ?? "").toLowerCase();
+    return o.host !== (host.endsWith(port) ? host.slice(0, -port.length) : host);
   } catch {
     return true;
   }
