@@ -38,6 +38,15 @@ h1 .home { text-decoration: none; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 11px 22px; }
 .links a, .links .who { display: inline-flex; align-items: center; height: 33px; padding: 0 11px; border-radius: var(--radius); background: var(--surface); text-decoration: none; }
 .links .who { color: var(--muted); background: none; padding: 0; }
+.links form { display: contents; }
+button { font: inherit; color: var(--text); height: 33px; padding: 0 11px; border: 0; border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+button:hover { color: var(--accent); }
+
+.login { display: grid; gap: 4px; max-width: 286px; margin-top: 22px; }
+.login label { color: var(--muted); margin-top: 7px; }
+.login input { font: inherit; color: var(--text); height: 33px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.login button { margin-top: 18px; justify-self: start; background: var(--raised); }
+.error { color: var(--problem); margin: 0; }
 
 h2 { font-size: 22px; line-height: 33px; font-weight: normal; margin: 44px 0 0; }
 .hint { color: var(--muted); margin: 0 0 11px; }

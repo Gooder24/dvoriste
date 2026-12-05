@@ -1,0 +1,79 @@
+// Login to /stroje with a name and password. The password lives on hp only as a scrypt hash in data/login.json,
+// set with `node src/heslo.ts <meno>` (password on stdin); the server reads that file at every login, so a new
+// password needs no restart and logs every open session out. A session is a signed cookie valid for 30 days.
+import { randomBytes, scrypt, createHmac, timingSafeEqual } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+
+const hashOf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+export type Login = { user: string; salt: string; hash: string };
+
+export const COOKIE = "dvoriste";
+const DAYS = 30;
+
+export function makeAuth(dataDir: string) {
+  const loginFile = join(dataDir, "login.json");
+  const keyFile = join(dataDir, "session.key");
+  mkdirSync(dataDir, { recursive: true });
+  let key: Buffer;
+  try {
+    key = readFileSync(keyFile);
+  } catch {
+    key = randomBytes(32);
+    writeFileSync(keyFile, key, { mode: 0o600 });
+  }
+
+  const login = (): Login | null => {
+    try {
+      return JSON.parse(readFileSync(loginFile, "utf8")) as Login;
+    } catch {
+      return null;
+    }
+  };
+  // Signed with the password hash too, so setting a new password ends every session.
+  const sign = (l: Login, exp: number) => createHmac("sha256", key).update(`${l.user}\n${exp}\n${l.hash}`).digest("base64url");
+  const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+  // Failed logins per address: five in 15 minutes and the address waits until the oldest one is 15 minutes old.
+  const fails = new Map<string, number[]>();
+  const recent = (ip: string) => (fails.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
+
+  return {
+    /** The signed-in name, or null. */
+    user(cookieHeader: string | undefined): string | null {
+      const raw = cookieHeader?.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+      const l = login();
+      if (!raw || !l) return null;
+      const [exp, sig] = raw.split(".");
+      if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) * 1000 < Date.now()) return null;
+      return same(sig, sign(l, Number(exp))) ? l.user : null;
+    },
+
+    /** A Set-Cookie value on success, "wait" when the address tried too often, null on a wrong name or password. */
+    async attempt(ip: string, user: string, password: string): Promise<string | "wait" | null> {
+      const tries = recent(ip);
+      if (tries.length >= 5) return "wait";
+      const l = login();
+      const hash = await hashOf(password, Buffer.from(l?.salt ?? "00", "hex"), 32);
+      if (l && same(user, l.user) && timingSafeEqual(hash, Buffer.from(l.hash, "hex"))) {
+        fails.delete(ip);
+        const exp = Math.floor(Date.now() / 1000) + DAYS * 86400;
+        return `${COOKIE}=${exp}.${sign(l, exp)}; Path=/stroje; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+      }
+      if (fails.size > 10_000) fails.clear();
+      fails.set(ip, [...tries, Date.now()]);
+      return null;
+    },
+
+    logout: () => `${COOKIE}=; Path=/stroje; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+  };
+}
+
+export async function newLogin(user: string, password: string): Promise<Login> {
+  const salt = randomBytes(16);
+  return { user, salt: salt.toString("hex"), hash: (await hashOf(password, salt, 32)).toString("hex") };
+}
+
+export const loginPath = (dataDir: string) => join(dataDir, "login.json");
+export const dataDirOf = (db: string) => dirname(db);
