@@ -1,5 +1,12 @@
 // Server-rendered HTML of dvoriste.xyz. One stylesheet, one pixel font, no client code on the home page.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { SITES, type Uptime } from "./sites.ts";
+
+// Cloudflare caches /static for a day, so the stylesheet link carries a hash of its content.
+const CSS_V = createHash("sha256").update(readFileSync(new URL("../static/style.css", import.meta.url))).digest("hex").slice(0, 10);
+
+export type Measured = { up: Uptime[]; since: number | null };
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 const clock = (ts: number) =>
@@ -27,25 +34,31 @@ function bars(u: Uptime) {
     .join("");
 }
 
-export function siteRows(up: Uptime[], open: boolean) {
+export function siteRows({ up }: Measured, open: boolean) {
   return SITES.filter((s) => s.open === open)
     .map((s) => {
       const u = up.find((x) => x.id === s.id)!;
       const state = u.up === null ? "none" : u.up ? "ok" : "bad";
-      const label = u.up === null ? "ešte nekontrolované" : u.up ? `beží, odpoveď ${u.ms ?? "?"} ms` : "nedostupná";
+      const label = u.up === null ? "nemerané" : u.up ? "beží" : "nedostupná";
       return `<li class="site">
-  <span class="dot ${state}" title="${esc(label)}"><span class="vh">${esc(label)}</span></span>
+  <span class="dot ${state}" aria-hidden="true"></span>
   <span class="what"><a href="${esc(s.url)}">${esc(s.name)}</a><span class="sub">${esc(s.about)}</span></span>
   <span class="days" aria-hidden="true">${bars(u)}</span>
-  <span class="pct" title="dostupnosť za 30 dní">${pct(u.pct30)}</span>
+  <span class="pct"><span class="state ${state}">${esc(label)}</span><span>${pct(u.pct30)}</span></span>
 </li>`;
     })
     .join("\n");
 }
 
-function lastCheck(up: Uptime[]) {
+// What the bars and percentages cover: 30 days once there are 30 days of checks, until then the real start.
+function coverage({ up, since }: Measured) {
   const ts = Math.max(0, ...up.map((u) => u.checked ?? 0));
-  return ts ? `Posledná kontrola ${clock(ts)}` : "Prvá kontrola o chvíľu";
+  if (!ts || since === null) return "Prvá kontrola o chvíľu.";
+  const day = (t: number) => new Date(t * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" });
+  const span = Date.now() / 1000 - since > 29 * 86_400
+    ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň."
+    : `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni ešte neboli merané.`;
+  return `${span} Posledná kontrola ${clock(ts)}.`;
 }
 
 const head = (title: string) => `<!doctype html>
@@ -56,16 +69,16 @@ const head = (title: string) => `<!doctype html>
 <title>${esc(title)}</title>
 <meta name="description" content="Karchi zo Žiliny: moje stránky, projekty a či práve bežia.">
 <link rel="preload" href="/static/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=${CSS_V}">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 </head>
 <body>`;
 
-export function home(up: Uptime[]) {
+export function home(m: Measured) {
   return `${head("Karchi")}
 <header class="top">
   <h1>Karchi</h1>
-  <p class="bio">Žilina. AI softvérový inžinier v eSYST, kde na diaľku odčítavame merače tepla a vody v bytovkách. Popri tom staviam Linux a nástroje pre AI agentov.</p>
+  <p class="bio">Žilina. Študujem duálne v eSYST, kde robím na SPOTREXe, portáli s diaľkovými odpočtami vodomerov a rozdeľovačov tepla v bytových domoch. Popri tom staviam Linux a nástroje pre AI agentov.</p>
   <nav class="links" aria-label="Odkazy">
     <a href="https://github.com/Gooder24">GitHub</a>
     <a href="/stroje">Stroje</a>
@@ -74,9 +87,9 @@ export function home(up: Uptime[]) {
 <main>
   <section aria-labelledby="h-stranky">
     <h2 id="h-stranky">Stránky</h2>
-    <p class="hint">Dostupnosť za posledných 30 dní, každý pásik je jeden deň. ${esc(lastCheck(up))}.</p>
+    <p class="hint">${esc(coverage(m))}</p>
     <ul class="sites">
-${siteRows(up, true)}
+${siteRows(m, true)}
     </ul>
   </section>
   <section aria-labelledby="h-projekty">
@@ -86,12 +99,12 @@ ${PROJECTS.map((p) => `      <li><a href="https://github.com/Gooder24/${esc(p.re
     </ul>
   </section>
 </main>
-<footer class="foot">dvoriste.xyz beží na starom HP 620 v obývačke.</footer>
+<footer class="foot">dvoriste.xyz beží na starom notebooku HP 620.</footer>
 </body>
 </html>`;
 }
 
-export function stroje(up: Uptime[], email: string) {
+export function stroje(m: Measured, email: string) {
   return `${head("Stroje – Karchi")}
 <header class="top">
   <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
@@ -108,10 +121,10 @@ export function stroje(up: Uptime[], email: string) {
   </section>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
-    <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(lastCheck(up))}.</p>
+    <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m))}</p>
     <ul class="sites">
-${siteRows(up, true)}
-${siteRows(up, false)}
+${siteRows(m, true)}
+${siteRows(m, false)}
     </ul>
   </section>
 </main>
