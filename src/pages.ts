@@ -1,6 +1,7 @@
 // Server-rendered HTML of dvoriste.xyz. One stylesheet, one pixel font, no client code on the home page.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import type { Repo } from "./repos.ts";
 import { SITES, type Uptime } from "./sites.ts";
 
 // Cloudflare caches /static for a day, so the stylesheet link carries a hash of its content.
@@ -13,17 +14,53 @@ const clock = (ts: number) =>
   new Date(ts * 1000).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bratislava" });
 export const pct = (x: number | null) => (x === null ? "–" : x >= 0.9995 ? "100 %" : `${(Math.floor(x * 1000) / 10).toLocaleString("sk-SK")} %`);
 
-const PROJECTS = [
-  { name: "Weft", repo: "weft", about: "jedna schránka pre EduPage, Messenger, Instagram, Discord, WhatsApp a mail" },
-  { name: "Kalendarix", repo: "kalendarix", about: "lokálny kalendár pre dlaždicové Wayland plochy, v Ruste" },
-  { name: "KarchiOS headless", repo: "karchi-os-headless-debian", about: "Debian 13 pre staré notebooky, na ktorých bežia AI agenti" },
-  { name: "laptop-server", repo: "laptop-server", about: "starý notebook ako server: veko nič nerobí, nikdy nespí" },
-  { name: "reboot-when-idle", repo: "reboot-when-idle", about: "reštart po aktualizácii, len keď nepracuje žiadny agent" },
-  { name: "t3-time", repo: "t3-time", about: "koľko tvojho času zaberie každé vlákno v T3 Code" },
-  { name: "wristlogic", repo: "wristlogic", about: "spánok a HRV z hodiniek Garmin, lokálne" },
-  { name: "nápady", repo: "napady", about: "nápady na projekty aj s prieskumom, voľne na prevzatie" },
-  { name: "Karchi-skills", repo: "Karchi-skills.md", about: "skills a pravidlá pre moje AI agenty" },
+// Karchi's public profiles, in the order of the links under his name.
+const PROFILES = [
+  { net: "GitHub", handle: "Gooder24", url: "https://github.com/Gooder24", cls: "gh" },
+  { net: "Instagram", handle: "karel_v_oblacich", url: "https://www.instagram.com/karel_v_oblacich/", cls: "ig" },
+  { net: "Facebook", handle: "Karol Ľupták", url: "https://www.facebook.com/profile.php?id=100044671686251", cls: "fb" },
+  { net: "Discord", handle: "karchi24", url: "https://discord.com/users/809861629344350268", cls: "dc" },
 ];
+
+// Colour of each language, from the KarchiOS palette (static/style.css .l-*).
+const LANG: Record<string, string> = { TypeScript: "ts", Go: "go", Python: "py", Shell: "sh", Rust: "rs" };
+
+function ago(iso: string) {
+  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  if (days < 1) return "dnes";
+  if (days < 2) return "včera";
+  if (days < 14) return `pred ${days} dňami`;
+  if (days < 60) return `pred ${Math.floor(days / 7)} týždňami`;
+  return `pred ${Math.floor(days / 30)} mesiacmi`;
+}
+
+// A 5×5 pixel mark per project, mirrored like a sprite and drawn from a hash of its name, in its language colour.
+function mark(name: string) {
+  const h = createHash("sha256").update(name).digest();
+  const px: string[] = [];
+  for (let y = 0; y < 5; y++)
+    for (let x = 0; x < 3; x++)
+      if (((h[y] ?? 0) >> x) & 1) for (const cx of new Set([x, 4 - x])) px.push(`<rect x="${cx}" y="${y}" width="1" height="1"/>`);
+  return `<svg class="mark" viewBox="0 0 5 5" aria-hidden="true">${px.join("")}</svg>`;
+}
+
+function cards(repos: Repo[]) {
+  return repos
+    .map((r) => {
+      const meta = [
+        r.lang ? `<span class="lang"><i aria-hidden="true"></i>${esc(r.lang)}</span>` : "",
+        `<span>upravené ${ago(r.pushed)}</span>`,
+        r.stars ? `<span>${r.stars} ${r.stars === 1 ? "hviezdička" : r.stars < 5 ? "hviezdičky" : "hviezdičiek"}</span>` : "",
+        r.site ? `<a href="${esc(r.site)}">${esc(r.site.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : "",
+      ].filter(Boolean);
+      return `      <li class="card l-${LANG[r.lang ?? ""] ?? "x"}">
+        <div class="head">${mark(r.name)}<a class="name" href="https://github.com/Gooder24/${esc(r.name)}">${esc(r.name)}</a></div>
+        <p>${esc(r.about)}</p>
+        <div class="meta">${meta.join("")}</div>
+      </li>`;
+    })
+    .join("\n");
+}
 
 function bars(u: Uptime) {
   return u.days
@@ -81,13 +118,13 @@ const head = (title: string) => `<!doctype html>
 </head>
 <body>`;
 
-export function home(m: Measured) {
+export function home(m: Measured, repos: Repo[]) {
   return `${head("Karchi")}
 <header class="top">
   <h1>Karchi</h1>
   <p class="bio">Žilina. Študujem duálne v eSYST, kde robím na SPOTREXe, portáli s diaľkovými odpočtami vodomerov a rozdeľovačov tepla v bytových domoch. Popri tom staviam Linux a nástroje pre AI agentov.</p>
   <nav class="links" aria-label="Odkazy">
-    <a href="https://github.com/Gooder24">GitHub</a>
+${PROFILES.map((p) => `    <a class="net ${p.cls}" href="${p.url}"><b>${p.net}</b> ${esc(p.handle)}</a>`).join("\n")}
     <a href="/stroje">Stroje</a>
   </nav>
 </header>
@@ -101,8 +138,9 @@ ${siteRows(m, true)}
   </section>
   <section aria-labelledby="h-projekty">
     <h2 id="h-projekty">Projekty</h2>
-    <ul class="projects">
-${PROJECTS.map((p) => `      <li><a href="https://github.com/Gooder24/${esc(p.repo)}">${esc(p.name)}</a><span class="sub">${esc(p.about)}</span></li>`).join("\n")}
+    <p class="hint">Všetko verejné na GitHube, naposledy upravené navrchu.</p>
+    <ul class="cards">
+${cards(repos)}
     </ul>
   </section>
 </main>
@@ -118,6 +156,7 @@ export function stroje(m: Measured, user: string) {
   <p class="bio" id="stamp">Načítavam zaťaženie…</p>
   <nav class="links" aria-label="Odkazy">
     <span class="who">${esc(user)}</span>
+    <a href="/stroje/heslo">Zmeniť heslo</a>
     <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
   </nav>
 </header>
@@ -156,6 +195,35 @@ export function prihlasenie(error = "") {
     <input id="heslo" name="heslo" type="password" autocomplete="current-password" required>
     <button>Prihlásiť</button>
   </form>
+</main>
+</body>
+</html>`;
+}
+
+// New name and password. `needOld`: the visitor is signed in over the internet and must give the current password;
+// from the tailnet it is not asked (first setup, forgotten password).
+export function heslo({ name, needOld, error = "", done = false }: { name: string; needOld: boolean; error?: string; done?: boolean }) {
+  const body = done
+    ? `<p class="bio">Uložené. Prihlás sa na <a href="https://dvoriste.xyz/stroje">dvoriste.xyz/stroje</a> menom ${esc(name)}.</p>`
+    : `<form class="login" method="post" action="/stroje/heslo">
+    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
+    <label for="meno">Meno</label>
+    <input id="meno" name="meno" value="${esc(name)}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    ${needOld ? `<label for="stare">Súčasné heslo</label>
+    <input id="stare" name="stare" type="password" autocomplete="current-password" required>` : ""}
+    <label for="nove">Nové heslo</label>
+    <input id="nove" name="nove" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="znova">Nové heslo znova</label>
+    <input id="znova" name="znova" type="password" autocomplete="new-password" minlength="8" required>
+    <button>Uložiť</button>
+  </form>`;
+  return `${head("Heslo – Karchi")}
+<header class="top">
+  <h1><a href="/" class="home">Karchi</a> / Heslo</h1>
+  <p class="bio">${needOld ? "Nové meno a heslo na stránku Stroje. Všade inde ťa to odhlási." : "Nastavenie z tvojho stroja cez Tailscale, staré heslo netreba. Všade ťa to odhlási."}</p>
+</header>
+<main>
+  ${body}
 </main>
 </body>
 </html>`;
