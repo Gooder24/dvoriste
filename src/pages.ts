@@ -25,8 +25,12 @@ const PROFILES = [
 // Colour of each language, from the KarchiOS palette (static/style.css .l-*).
 const LANG: Record<string, string> = { TypeScript: "ts", Go: "go", Python: "py", Shell: "sh", Rust: "rs" };
 
+// Calendar days in Bratislava between the push and today: "dnes" is today's date, not the last 24 hours.
+const day = (t: number) => Date.parse(new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Bratislava" }));
 function ago(iso: string) {
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  const days = Math.round((day(Date.now()) - day(t)) / 86_400_000);
   if (days < 1) return "dnes";
   if (days < 2) return "včera";
   if (days < 14) return `pred ${days} dňami`;
@@ -49,7 +53,7 @@ function cards(repos: Repo[]) {
     .map((r) => {
       const meta = [
         r.lang ? `<span class="lang"><i aria-hidden="true"></i>${esc(r.lang)}</span>` : "",
-        `<span>upravené ${ago(r.pushed)}</span>`,
+        ago(r.pushed) ? `<span>upravené ${ago(r.pushed)}</span>` : "",
         r.stars ? `<span>${r.stars} ${r.stars === 1 ? "hviezdička" : r.stars < 5 ? "hviezdičky" : "hviezdičiek"}</span>` : "",
         r.site ? `<a href="${esc(r.site)}">${esc(r.site.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : "",
       ].filter(Boolean);
@@ -139,9 +143,7 @@ ${siteRows(m, true)}
   <section aria-labelledby="h-projekty">
     <h2 id="h-projekty">Projekty</h2>
     <p class="hint">Všetko verejné na GitHube, naposledy upravené navrchu.</p>
-    <ul class="cards">
-${cards(repos)}
-    </ul>
+    ${repos.length ? `<ul class="cards">\n${cards(repos)}\n    </ul>` : `<p>Zoznam z <a href="https://github.com/Gooder24">GitHubu</a> sa práve načítava.</p>`}
   </section>
 </main>
 <footer class="foot">dvoriste.xyz beží na starom notebooku HP 620.</footer>
