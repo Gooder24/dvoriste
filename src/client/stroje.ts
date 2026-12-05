@@ -46,7 +46,7 @@ function meter(label: string, frac: number | null, text: string) {
 
 function tile(m: Machine) {
   if (m.offline) {
-    return `<article class="machine off">${head(m)}<p class="hint">Neodpovedá. Spí alebo je vypnutý.</p></article>`;
+    return `<article class="machine off">${head(m)}<p class="hint">Prehľad dvora ho teraz nedosiahne.</p></article>`;
   }
   const cpu = m.cpu === null ? null : m.cpu / 100;
   const mem = share(m.mem), disk = share(m.disk);
@@ -58,7 +58,7 @@ function tile(m: Machine) {
   ].filter(Boolean).join(", ");
   return `<article class="machine">
   ${head(m)}
-  <div class="cpu"><span class="big ${level(cpu)}">${m.cpu === null ? "–" : Math.round(m.cpu)} %</span><span class="k">procesor</span>${spark(m.history)}</div>
+  <div class="cpu"><span class="big ${level(cpu)}">${m.cpu === null ? "–" : `${Math.round(m.cpu)} %`}</span><span class="k">procesor</span>${spark(m.history)}</div>
   ${meter("RAM", mem, m.mem ? `${gb(m.mem[0])} / ${gb(m.mem[1])} GB` : "–")}
   ${meter("disk", disk, m.disk ? `${gb(m.disk[0])} / ${gb(m.disk[1])} GB` : "–")}
   <p class="hint">${esc(extra)}</p>

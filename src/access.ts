@@ -6,8 +6,11 @@ const AUD = "cc70bc9731a4c5beeb81140cd507dba66ad7a87dddc88ce6345118a2f4c732d3";
 type Jwk = JsonWebKey & { kid: string };
 let keys: { at: number; byKid: Map<string, CryptoKey> } = { at: 0, byKid: new Map() };
 
+// Keys are cached for an hour; an unknown kid refetches them at most once a minute, so forged tokens
+// cannot make every request call Cloudflare.
 async function loadKeys(force: boolean) {
-  if (!force && Date.now() - keys.at < 3_600_000 && keys.byKid.size) return keys.byKid;
+  const age = Date.now() - keys.at;
+  if (keys.byKid.size && (force ? age < 60_000 : age < 3_600_000)) return keys.byKid;
   const res = await fetch(`${TEAM}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(10_000) });
   const body = (await res.json()) as { keys: Jwk[] };
   const byKid = new Map<string, CryptoKey>();

@@ -8,7 +8,7 @@ import { extname, join } from "node:path";
 import { accessEmail } from "./access.ts";
 import { machines } from "./machines.ts";
 import { home, stroje } from "./pages.ts";
-import { checkAll, openDb, uptime } from "./sites.ts";
+import { checkAll, measuredSince, openDb, uptime } from "./sites.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -20,6 +20,8 @@ const HTML = "text/html; charset=utf-8";
 
 // The /stroje client, compiled from src/client/stroje.ts by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
+
+const measured = () => ({ up: uptime(db), since: measuredSince(db) });
 
 async function check() {
   try {
@@ -46,7 +48,7 @@ createServer(async (req, res) => {
     const path = url.pathname;
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
-    if (path === "/") return send(res, 200, HTML, home(uptime(db)));
+    if (path === "/") return send(res, 200, HTML, home(measured()));
     if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
     if (path.startsWith("/static/") && /^[\w.-]+$/.test(path.slice(8))) {
       const name = path.slice(8);
@@ -58,7 +60,7 @@ createServer(async (req, res) => {
       const token = req.headers["cf-access-jwt-assertion"];
       const email = await accessEmail(typeof token === "string" ? token : undefined);
       if (email === null) return send(res, 403, "text/plain; charset=utf-8", "Treba sa prihlásiť cez dvoriste.xyz/stroje.", PRIVATE);
-      if (path === "/stroje" || path === "/stroje/") return send(res, 200, HTML, stroje(uptime(db), email), PRIVATE);
+      if (path === "/stroje" || path === "/stroje/") return send(res, 200, HTML, stroje(measured(), email), PRIVATE);
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {

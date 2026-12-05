@@ -32,14 +32,14 @@ export function openDb(path: string) {
   return db;
 }
 
-// Up = the site answered with anything but a server error. A redirect counts: Rerun answers with the
-// Cloudflare Access login, which is what a visitor gets too.
+// Up = the site answered with a page or a redirect. A redirect counts: Rerun answers with the Cloudflare
+// Access login, which is what a visitor gets too. A 404 or any error is down.
 async function probe(url: string) {
   const t0 = performance.now();
   try {
     const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "dvoriste-uptime" } });
     await res.body?.cancel();
-    return { ok: res.status < 500, code: res.status, ms: Math.round(performance.now() - t0) };
+    return { ok: res.status < 400, code: res.status, ms: Math.round(performance.now() - t0) };
   } catch {
     return { ok: false, code: 0, ms: null };
   }
@@ -68,6 +68,12 @@ export type Uptime = {
   pct30: number | null; // share of checks up in the last 30 days
   days: (number | null)[]; // last 30 days, oldest first: share up that day, null = no checks
 };
+
+// The first check still in the 30-day window, so the page can say how long it has really measured.
+export function measuredSince(db: DatabaseSync): number | null {
+  const row = db.prepare("SELECT MIN(ts) AS ts FROM checks WHERE ts >= ?").get(Math.floor(Date.now() / 1000) - 30 * DAY) as { ts: number | null } | undefined;
+  return row?.ts ?? null;
+}
 
 type DayRow = { site: string; day: number; up: number; n: number };
 type LastRow = { site: string; ts: number; ok: number; ms: number | null };
