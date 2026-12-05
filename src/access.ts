@@ -4,21 +4,35 @@ const TEAM = "https://dvoriste.cloudflareaccess.com";
 const AUD = "cc70bc9731a4c5beeb81140cd507dba66ad7a87dddc88ce6345118a2f4c732d3";
 
 type Jwk = JsonWebKey & { kid: string };
-let keys: { at: number; byKid: Map<string, CryptoKey> } = { at: 0, byKid: new Map() };
+let keys = new Map<string, CryptoKey>();
+let fetchedAt = 0; // last attempt, successful or not
+let pending: Promise<Map<string, CryptoKey>> | null = null;
 
-// Keys are cached for an hour; an unknown kid refetches them at most once a minute, so forged tokens
-// cannot make every request call Cloudflare.
-async function loadKeys(force: boolean) {
-  const age = Date.now() - keys.at;
-  if (keys.byKid.size && (force ? age < 60_000 : age < 3_600_000)) return keys.byKid;
+async function fetchKeys() {
   const res = await fetch(`${TEAM}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(10_000) });
   const body = (await res.json()) as { keys: Jwk[] };
   const byKid = new Map<string, CryptoKey>();
   for (const k of body.keys) {
     byKid.set(k.kid, await crypto.subtle.importKey("jwk", k, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
   }
-  keys = { at: Date.now(), byKid };
   return byKid;
+}
+
+// Keys are kept for an hour; an unknown kid refetches them at most once a minute, counting failed and
+// concurrent attempts as one, so forged tokens cannot make requests call Cloudflare.
+async function loadKeys(force: boolean) {
+  if (pending) return pending;
+  const age = Date.now() - fetchedAt;
+  if (age < 60_000 || (!force && keys.size && age < 3_600_000)) return keys;
+  fetchedAt = Date.now();
+  pending = fetchKeys()
+    .then((k) => (keys = k))
+    .catch((e: unknown) => {
+      console.error("Access certs fetch failed", e);
+      return keys;
+    })
+    .finally(() => (pending = null));
+  return pending;
 }
 
 const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));

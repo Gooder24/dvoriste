@@ -50,12 +50,13 @@ export function siteRows({ up }: Measured, open: boolean) {
     .join("\n");
 }
 
-// What the bars and percentages cover: 30 days once there are 30 days of checks, until then the real start.
+// What the bars and percentages cover: 30 days once every one of them has checks, until then the real start.
 function coverage({ up, since }: Measured) {
   const ts = Math.max(0, ...up.map((u) => u.checked ?? 0));
   if (!ts || since === null) return "Prvá kontrola o chvíľu.";
   const day = (t: number) => new Date(t * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" });
-  const span = Date.now() / 1000 - since > 29 * 86_400
+  const everyDay = up[0]?.days.every((_, i) => up.some((u) => u.days[i] !== null)) ?? false;
+  const span = everyDay
     ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň."
     : `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni ešte neboli merané.`;
   return `${span} Posledná kontrola ${clock(ts)}.`;
