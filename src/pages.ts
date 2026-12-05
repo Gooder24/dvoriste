@@ -111,14 +111,14 @@ ${PROJECTS.map((p) => `      <li><a href="https://github.com/Gooder24/${esc(p.re
 </html>`;
 }
 
-export function stroje(m: Measured, email: string) {
+export function stroje(m: Measured, user: string) {
   return `${head("Stroje – Karchi")}
 <header class="top">
   <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
   <p class="bio" id="stamp">Načítavam zaťaženie…</p>
   <nav class="links" aria-label="Odkazy">
-    <span class="who">${esc(email)}</span>
-    <a href="/cdn-cgi/access/logout">Odhlásiť</a>
+    <span class="who">${esc(user)}</span>
+    <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
   </nav>
 </header>
 <main>
@@ -136,6 +136,27 @@ ${siteRows(m, false)}
   </section>
 </main>
 <script type="module" src="/stroje/app.js"></script>
+</body>
+</html>`;
+}
+
+// The /stroje login form; `error` is shown above it after a failed try.
+export function prihlasenie(error = "") {
+  return `${head("Prihlásenie – Karchi")}
+<header class="top">
+  <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
+  <p class="bio">Zaťaženie strojov vidí len Karchi.</p>
+</header>
+<main>
+  <form class="login" method="post" action="/stroje/prihlasenie">
+    ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
+    <label for="meno">Meno</label>
+    <input id="meno" name="meno" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <label for="heslo">Heslo</label>
+    <input id="heslo" name="heslo" type="password" autocomplete="current-password" required>
+    <button>Prihlásiť</button>
+  </form>
+</main>
 </body>
 </html>`;
 }

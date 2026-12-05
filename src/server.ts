@@ -1,18 +1,20 @@
-// dvoriste.xyz: Karchi's home page with his sites' uptime, and /stroje (behind Cloudflare Access) with the
+// dvoriste.xyz: Karchi's home page with his sites' uptime, and /stroje (behind a name and password, src/auth.ts) with the
 // live load of his machines. The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
 // sends only /, /static, /stroje and /robots.txt here and serves every other path itself. Runs in Node 24 (hp's Celeron has no SSE4.2, so Bun cannot run there):
 //   bun run build && node src/server.ts      env: PORT, HOST, DB, STATS_URL, STATS_CA
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { accessEmail } from "./access.ts";
+import { dataDirOf, makeAuth } from "./auth.ts";
 import { machines } from "./machines.ts";
-import { home, stroje } from "./pages.ts";
+import { home, prihlasenie, stroje } from "./pages.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
 const HOST = process.env.HOST ?? "127.0.0.1";
-const db = openDb(process.env.DB ?? "data/uptime.sqlite");
+const DB = process.env.DB ?? "data/uptime.sqlite";
+const db = openDb(DB);
+const auth = makeAuth(dataDirOf(DB));
 const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES: Record<string, string> = { ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".js": "text/javascript" };
 const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
@@ -41,10 +43,23 @@ function send(res: ServerResponse, status: number, type: string, body: string | 
   res.writeHead(status, { "content-type": type, "cache-control": "no-cache", ...headers });
   res.end(body);
 }
-const redirect = (res: ServerResponse, status: number, to: string) => {
-  res.writeHead(status, { location: to });
+const redirect = (res: ServerResponse, status: number, to: string, headers: Record<string, string> = {}) => {
+  res.writeHead(status, { location: to, ...headers });
   res.end();
 };
+
+// A small urlencoded form body; anything over 4 KB is cut off.
+async function form(req: IncomingMessage) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 4096) break;
+  }
+  return new URLSearchParams(body);
+}
+// Cloudflare gives the visitor's address; Apache adds it to X-Forwarded-For when the request comes over the tailnet.
+const ipOf = (req: IncomingMessage) =>
+  String(req.headers["cf-connecting-ip"] ?? String(req.headers["x-forwarded-for"] ?? "").split(",")[0] ?? "").trim() || (req.socket.remoteAddress ?? "");
 
 createServer(async (req, res) => {
   try {
@@ -60,11 +75,25 @@ createServer(async (req, res) => {
       if (body) return send(res, 200, TYPES[extname(name)] ?? "application/octet-stream", body, { "cache-control": "public, max-age=86400" });
       return send(res, 404, "text/plain; charset=utf-8", "Nenájdené");
     }
+    if (path === "/stroje/prihlasenie") {
+      if (req.method === "POST") {
+        const f = await form(req);
+        const cookie = await auth.attempt(ipOf(req), f.get("meno") ?? "", f.get("heslo") ?? "");
+        if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Priveľa pokusov. Skús to znova o 15 minút."), PRIVATE);
+        if (cookie === null) return send(res, 401, HTML, prihlasenie("Nesprávne meno alebo heslo."), PRIVATE);
+        return redirect(res, 303, "/stroje", { "set-cookie": cookie, ...PRIVATE });
+      }
+      if (auth.user(req.headers.cookie)) return redirect(res, 303, "/stroje", PRIVATE);
+      return send(res, 200, HTML, prihlasenie(), PRIVATE);
+    }
+    if (path === "/stroje/odhlasenie" && req.method === "POST") return redirect(res, 303, "/", { "set-cookie": auth.logout(), ...PRIVATE });
     if (path === "/stroje" || path.startsWith("/stroje/")) {
-      const token = req.headers["cf-access-jwt-assertion"];
-      const email = await accessEmail(typeof token === "string" ? token : undefined);
-      if (email === null) return send(res, 403, "text/plain; charset=utf-8", "Treba sa prihlásiť cez dvoriste.xyz/stroje.", PRIVATE);
-      if (path === "/stroje" || path === "/stroje/") return send(res, 200, HTML, stroje(measured(), email), PRIVATE);
+      const user = auth.user(req.headers.cookie);
+      if (user === null) {
+        if (path === "/stroje" || path === "/stroje/") return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
+        return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje.", PRIVATE);
+      }
+      if (path === "/stroje" || path === "/stroje/") return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {
