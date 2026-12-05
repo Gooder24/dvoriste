@@ -21,11 +21,15 @@ const HTML = "text/html; charset=utf-8";
 // The /stroje client, compiled from src/client/stroje.ts by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
 
-const measured = () => ({ up: uptime(db), first: firstChecks(db), from: windowStart().from });
+// The pages read one snapshot, rebuilt after every check, so a visit costs no query on hp's slow CPU.
+const measure = () => ({ up: uptime(db), first: firstChecks(db), from: windowStart(db).from });
+let snapshot = measure();
+const measured = () => snapshot;
 
 async function check() {
   try {
     await checkAll(db);
+    snapshot = measure();
   } catch (e) {
     console.error("uptime check failed", e);
   }

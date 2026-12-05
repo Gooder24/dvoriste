@@ -16,8 +16,10 @@ async function fetchKeys() {
   if (!body.keys?.length) throw new Error("certs without keys");
   const byKid = new Map<string, CryptoKey>();
   for (const k of body.keys) {
+    if (!k.kid) continue;
     byKid.set(k.kid, await crypto.subtle.importKey("jwk", k, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
   }
+  if (!byKid.size) throw new Error("certs without usable keys");
   return byKid;
 }
 

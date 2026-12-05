@@ -75,27 +75,33 @@ export function firstChecks(db: DatabaseSync): Map<string, number> {
   return new Map(rows.map((r) => [r.site, r.ts]));
 }
 
-// Start of the 30 bars: local midnight 29 days ago, so "today" on the page is the day here in Slovakia.
-export function windowStart() {
-  const offset = -new Date().getTimezoneOffset() * 60;
-  return { offset, today: Math.floor((Date.now() / 1000 + offset) / DAY), from: (Math.floor((Date.now() / 1000 + offset) / DAY) - 29) * DAY - offset };
+// The 30 bars are calendar days in the machine's time zone (hp: Europe/Bratislava), computed by SQLite's
+// localtime so days across a daylight-saving change still start at midnight. Returns the local dates oldest
+// first and the Unix time of the first one's midnight.
+export function windowStart(db: DatabaseSync) {
+  const r = db
+    .prepare("SELECT date('now', 'localtime', '-29 days') AS first, CAST(strftime('%s', date('now', 'localtime', '-29 days'), 'utc') AS INTEGER) AS from_ts")
+    .get() as { first: string; from_ts: number };
+  const [y, m, d] = r.first.split("-").map(Number) as [number, number, number];
+  const dates = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10));
+  return { dates, from: r.from_ts };
 }
 
-type DayRow = { site: string; day: number; up: number; n: number };
+type DayRow = { site: string; day: string; up: number; n: number };
 type LastRow = { site: string; ts: number; ok: number; ms: number | null };
 
 export function uptime(db: DatabaseSync): Uptime[] {
-  const { offset, today, from } = windowStart();
+  const { dates, from } = windowStart(db);
   const perDay = db
-    .prepare("SELECT site, CAST((ts + ?) / 86400 AS INTEGER) AS day, SUM(ok) AS up, COUNT(*) AS n FROM checks WHERE ts >= ? GROUP BY site, day")
-    .all(offset, from) as DayRow[];
+    .prepare("SELECT site, date(ts, 'unixepoch', 'localtime') AS day, SUM(ok) AS up, COUNT(*) AS n FROM checks WHERE ts >= ? GROUP BY site, day")
+    .all(from) as DayRow[];
   const last = db
     .prepare("SELECT c.site, c.ts, c.ok, c.ms FROM checks c JOIN (SELECT site, MAX(ts) AS ts FROM checks GROUP BY site) m ON m.site = c.site AND m.ts = c.ts")
     .all() as LastRow[];
   return SITES.map((s) => {
     const rows = perDay.filter((r) => r.site === s.id);
-    const days = Array.from({ length: 30 }, (_, i) => {
-      const r = rows.find((x) => x.day === today - 29 + i);
+    const days = dates.map((day) => {
+      const r = rows.find((x) => x.day === day);
       return r ? r.up / r.n : null;
     });
     const n = rows.reduce((a, r) => a + r.n, 0);
