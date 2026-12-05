@@ -7,7 +7,8 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { dataDirOf, makeAuth } from "./auth.ts";
 import { machines } from "./machines.ts";
-import { home, prihlasenie, stroje } from "./pages.ts";
+import { heslo, home, prihlasenie, stroje } from "./pages.ts";
+import { makeRepos } from "./repos.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
@@ -15,6 +16,7 @@ const HOST = process.env.HOST ?? "127.0.0.1";
 const DB = process.env.DB ?? "data/uptime.sqlite";
 const db = openDb(DB);
 const auth = makeAuth(dataDirOf(DB));
+const repos = makeRepos(dataDirOf(DB));
 const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES: Record<string, string> = { ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".js": "text/javascript" };
 const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
@@ -61,13 +63,22 @@ async function form(req: IncomingMessage) {
 const ipOf = (req: IncomingMessage) =>
   String(req.headers["cf-connecting-ip"] ?? String(req.headers["x-forwarded-for"] ?? "").split(",")[0] ?? "").trim() || (req.socket.remoteAddress ?? "");
 
+// A request from one of Karchi's machines over Tailscale straight to Apache on hp (http://100.76.154.64:8088):
+// it has no Cloudflare header, and the last X-Forwarded-For entry, which Apache adds itself, is a tailnet address.
+function fromTailnet(req: IncomingMessage) {
+  if (req.headers["cf-connecting-ip"] !== undefined) return false;
+  const peer = String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1)?.trim() ?? "";
+  const v4 = /^100\.(\d+)\.\d+\.\d+$/.exec(peer);
+  return (v4 !== null && Number(v4[1]) >= 64 && Number(v4[1]) <= 127) || peer.toLowerCase().startsWith("fd7a:115c:a1e0:");
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
     const path = url.pathname;
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
-    if (path === "/") return send(res, 200, HTML, home(measured()));
+    if (path === "/") return send(res, 200, HTML, home(measured(), repos()));
     if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
     if (path.startsWith("/static/") && /^[\w.-]+$/.test(path.slice(8))) {
       const name = path.slice(8);
@@ -85,6 +96,32 @@ createServer(async (req, res) => {
       }
       if (auth.user(req.headers.cookie)) return redirect(res, 303, "/stroje", PRIVATE);
       return send(res, 200, HTML, prihlasenie(), PRIVATE);
+    }
+    // New name and password: from the tailnet without the old one (first setup, forgotten password),
+    // from anywhere else only signed in and with the old password.
+    if (path === "/stroje/heslo") {
+      const tailnet = fromTailnet(req);
+      const user = auth.user(req.headers.cookie);
+      if (!tailnet && user === null) return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
+      const name = user ?? auth.current() ?? "";
+      const needOld = !tailnet;
+      if (req.method !== "POST") return send(res, 200, HTML, heslo({ name, needOld }), PRIVATE);
+      const f = await form(req);
+      const meno = (f.get("meno") ?? "").trim();
+      const nove = f.get("nove") ?? "";
+      const again = (error: string, status = 400) => send(res, status, HTML, heslo({ name: meno || name, needOld, error }), PRIVATE);
+      if (!meno) return again("Napíš meno.");
+      if (nove.length < 8) return again("Heslo musí mať aspoň 8 znakov.");
+      if (nove !== (f.get("znova") ?? "")) return again("Heslá sa nezhodujú.");
+      if (needOld) {
+        const ok = await auth.attempt(ipOf(req), name, f.get("stare") ?? "");
+        if (ok === "wait") return again("Priveľa pokusov. Skús to znova o 15 minút.", 429);
+        if (ok === null) return again("Súčasné heslo nesedí.", 401);
+      }
+      const cookie = await auth.set(meno, nove);
+      // Over the tailnet the page is plain http, where the browser drops a Secure cookie: sign in on the real address.
+      if (tailnet) return send(res, 200, HTML, heslo({ name: meno, needOld, done: true }), PRIVATE);
+      return redirect(res, 303, "/stroje", { "set-cookie": cookie, ...PRIVATE });
     }
     if (path === "/stroje/odhlasenie" && req.method === "POST") return redirect(res, 303, "/", { "set-cookie": auth.logout(), ...PRIVATE });
     if (path === "/stroje" || path.startsWith("/stroje/")) {

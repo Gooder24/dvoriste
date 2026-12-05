@@ -14,12 +14,12 @@ bun install && bun run check   # typy
 ./deploy.sh                    # build, rsync na hp, reštart
 ```
 
-Meno a heslo pre `/stroje` (na hp uloží len hash do `data/login.json` a odhlási všetky prihlásenia):
-
-```sh
-ssh -t hp 'cd dvoriste && node src/heslo.ts <meno>'   # napíš heslo (neukazuje sa) a Enter
-```
+Meno a heslo pre `/stroje` nastavíš z ktoréhokoľvek svojho stroja v tailnete na
+http://100.76.154.64:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
+„Zmeniť heslo“ na `/stroje`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
+`data/login.json` a všetky prihlásenia sa odhlásia.
 
 Po piatich zlých pokusoch z jednej adresy čaká tá adresa 15 minút. Prihlásenie platí 30 dní.
 
-Stránku pridáš v `src/sites.ts` (`open: false` = len na `/stroje`), projekt v `PROJECTS` v `src/pages.ts`.
+Stránku pridáš v `src/sites.ts` (`open: false` = len na `/stroje`). Projekty sú verejné repá z GitHubu (`src/repos.ts`,
+každú hodinu); slovenský popis nového repa patrí do `ABOUT` tam, profily do `PROFILES` v `src/pages.ts`.

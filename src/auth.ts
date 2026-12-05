@@ -1,6 +1,7 @@
 // Login to /stroje with a name and password. The password lives on hp only as a scrypt hash in data/login.json,
-// set with `node src/heslo.ts <meno>` (password on stdin); the server reads that file at every login, so a new
-// password needs no restart and logs every open session out. A session is a signed cookie valid for 30 days.
+// set on /stroje/heslo (from a machine on the tailnet, or signed in with the old password) or with
+// `node src/heslo.ts <meno>` on hp; the server reads that file at every login, so a new password needs no restart
+// and logs every open session out. A session is a signed cookie valid for 30 days.
 import { randomBytes, scrypt, createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,6 +43,11 @@ export function makeAuth(dataDir: string) {
     return x.length === y.length && timingSafeEqual(x, y);
   };
 
+  const session = (l: Login) => {
+    const exp = Math.floor(Date.now() / 1000) + DAYS * 86400;
+    return `${COOKIE}=${exp}.${sign(l, exp)}; Path=/stroje; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+  };
+
   // Login tries per address (a successful one is forgotten): five in 15 minutes and the address waits until the oldest one is 15 minutes old.
   const fails = new Map<string, number[]>();
   const recent = (ip: string) => (fails.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
@@ -69,10 +75,19 @@ export function makeAuth(dataDir: string) {
       const hash = await hashOf(password, Buffer.from(l?.salt ?? "00".repeat(16), "hex"), 32);
       if (l && same(user, l.user) && timingSafeEqual(hash, Buffer.from(l.hash, "hex"))) {
         fails.delete(ip);
-        const exp = Math.floor(Date.now() / 1000) + DAYS * 86400;
-        return `${COOKIE}=${exp}.${sign(l, exp)}; Path=/stroje; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+        return session(l);
       }
       return null;
+    },
+
+    /** The name that is set now, or null before the first password. */
+    current: () => login()?.user ?? null,
+
+    /** Stores a new name and password; every open session ends. Returns the cookie of a new session. */
+    async set(user: string, password: string) {
+      const l = await newLogin(user, password);
+      writeFileSync(loginFile, JSON.stringify(l) + "\n", { mode: 0o600 });
+      return session(l);
     },
 
     logout: () => `${COOKIE}=; Path=/stroje; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,

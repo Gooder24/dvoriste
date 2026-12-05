@@ -16,6 +16,12 @@
   --accent: #628790;
   --warn: #d9b26f;
   --problem: #e5786d;
+  /* the rest of the KarchiOS palette (DESIGN.md), for languages and networks */
+  --cyan: #abe7e6;
+  --green: #a1d289;
+  --teal: #a2cdc4;
+  --yellow: #e2c08d;
+  --grey: #b4b4b0;
   --radius: 11px;
   font-family: "Departure Mono", ui-monospace, monospace;
   font-size: 11px;
@@ -68,10 +74,32 @@ ul { list-style: none; margin: 0; padding: 0; }
 .state { color: var(--muted); white-space: nowrap; }
 .state.bad { color: var(--problem); }
 
-.projects li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-.projects li:last-child { border-bottom: 0; }
-.projects a { text-decoration: none; }
-.projects a:hover { text-decoration: underline; }
+.links .net { gap: 8px; }
+.links .net b { font-weight: normal; color: var(--muted); }
+.links .net::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
+.net.gh { --c: var(--text); }
+.net.ig { --c: var(--problem); }
+.net.fb { --c: var(--accent); }
+.net.dc { --c: var(--cyan); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 11px; }
+.card { --c: var(--grey); display: flex; flex-direction: column; padding: 11px; border-radius: var(--radius); background: var(--surface); }
+.card .head { display: flex; align-items: center; gap: 11px; margin-bottom: 4px; }
+.card .mark { flex: none; width: 33px; height: 33px; shape-rendering: crispEdges; }
+.card .mark rect { fill: var(--c); }
+.card:hover { background: var(--raised); }
+.card .name { font-size: 22px; line-height: 33px; color: var(--c); text-decoration: none; overflow-wrap: anywhere; }
+.card .name:hover { text-decoration: underline; }
+.card p { margin: 0 0 11px; flex: 1; }
+.card .meta { display: flex; flex-wrap: wrap; gap: 0 18px; color: var(--muted); }
+.card .meta a { color: var(--c); }
+.card .lang { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+.card .lang i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
+.l-ts { --c: var(--cyan); }
+.l-go { --c: var(--green); }
+.l-py { --c: var(--yellow); }
+.l-sh { --c: var(--teal); }
+.l-rs { --c: var(--problem); }
 
 .foot { color: var(--muted); padding-top: 44px; padding-bottom: 44px; }
 
