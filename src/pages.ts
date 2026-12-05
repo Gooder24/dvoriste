@@ -50,17 +50,23 @@ export function siteRows({ up }: Measured, open: boolean) {
     .join("\n");
 }
 
-// What the bars and percentages cover: 30 days once every one of them has checks, until then the real start.
-function coverage({ up, since }: Measured) {
-  const ts = Math.max(0, ...up.map((u) => u.checked ?? 0));
+// What the bars and percentages cover, judged on the rows the page shows: 30 days once every one of them
+// has checks, until then the real start.
+function coverage({ up, since }: Measured, ids: readonly string[]) {
+  const shown = up.filter((u) => ids.includes(u.id));
+  const ts = Math.max(0, ...shown.map((u) => u.checked ?? 0));
   if (!ts || since === null) return "Prvá kontrola o chvíľu.";
   const day = (t: number) => new Date(t * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" });
-  const everyDay = up[0]?.days.every((_, i) => up.some((u) => u.days[i] !== null)) ?? false;
+  const everyDay = shown[0]?.days.every((_, i) => shown.some((u) => u.days[i] !== null)) ?? false;
   const span = everyDay
     ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň."
-    : `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni ešte neboli merané.`;
+    : Date.now() / 1000 - since > 29 * 86_400
+      ? "Dostupnosť za posledných 30 dní, každý pásik je jeden deň, tmavé dni sú bez meraní."
+      : `Meria sa od ${day(since)}, percentá sú odvtedy. Každý pásik je jeden deň, tmavé dni sú bez meraní.`;
   return `${span} Posledná kontrola ${clock(ts)}.`;
 }
+const PUBLIC = SITES.filter((s) => s.open).map((s) => s.id);
+const ALL = SITES.map((s) => s.id);
 
 const head = (title: string) => `<!doctype html>
 <html lang="sk">
@@ -88,7 +94,7 @@ export function home(m: Measured) {
 <main>
   <section aria-labelledby="h-stranky">
     <h2 id="h-stranky">Stránky</h2>
-    <p class="hint">${esc(coverage(m))}</p>
+    <p class="hint">${esc(coverage(m, PUBLIC))}</p>
     <ul class="sites">
 ${siteRows(m, true)}
     </ul>
@@ -122,7 +128,7 @@ export function stroje(m: Measured, email: string) {
   </section>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
-    <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m))}</p>
+    <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m, ALL))}</p>
     <ul class="sites">
 ${siteRows(m, true)}
 ${siteRows(m, false)}
