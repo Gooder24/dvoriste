@@ -26,9 +26,10 @@ export function makeAuth(dataDir: string) {
 
   const login = (): Login | null => {
     try {
-      const l = JSON.parse(readFileSync(loginFile, "utf8")) as Partial<Login> | null;
-      const ok = l && typeof l.user === "string" && l.user && /^[0-9a-f]{32}$/.test(l.salt ?? "") && /^[0-9a-f]{64}$/.test(l.hash ?? "");
-      return ok ? (l as Login) : null;
+      const l = JSON.parse(readFileSync(loginFile, "utf8")) as Record<string, unknown> | null;
+      const { user, salt, hash } = l ?? {};
+      if (typeof user !== "string" || !user || typeof salt !== "string" || typeof hash !== "string") return null;
+      return /^[0-9a-f]{32}$/.test(salt) && /^[0-9a-f]{64}$/.test(hash) ? { user, salt, hash } : null;
     } catch {
       return null;
     }
