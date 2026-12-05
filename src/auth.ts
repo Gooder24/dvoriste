@@ -26,16 +26,22 @@ export function makeAuth(dataDir: string) {
 
   const login = (): Login | null => {
     try {
-      return JSON.parse(readFileSync(loginFile, "utf8")) as Login;
+      const l = JSON.parse(readFileSync(loginFile, "utf8")) as Partial<Login> | null;
+      const ok = l && typeof l.user === "string" && l.user && /^[0-9a-f]{32}$/.test(l.salt ?? "") && /^[0-9a-f]{64}$/.test(l.hash ?? "");
+      return ok ? (l as Login) : null;
     } catch {
       return null;
     }
   };
   // Signed with the password hash too, so setting a new password ends every session.
   const sign = (l: Login, exp: number) => createHmac("sha256", key).update(`${l.user}\n${exp}\n${l.hash}`).digest("base64url");
-  const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const same = (a: string, b: string) => {
+    const x = Buffer.from(a);
+    const y = Buffer.from(b);
+    return x.length === y.length && timingSafeEqual(x, y);
+  };
 
-  // Failed logins per address: five in 15 minutes and the address waits until the oldest one is 15 minutes old.
+  // Login tries per address (a successful one is forgotten): five in 15 minutes and the address waits until the oldest one is 15 minutes old.
   const fails = new Map<string, number[]>();
   const recent = (ip: string) => (fails.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
 
@@ -45,8 +51,9 @@ export function makeAuth(dataDir: string) {
       const raw = cookieHeader?.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
       const l = login();
       if (!raw || !l) return null;
-      const [exp, sig] = raw.split(".");
-      if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) * 1000 < Date.now()) return null;
+      const parts = raw.split(".");
+      const [exp, sig] = parts;
+      if (parts.length !== 2 || !exp || !sig || !/^\d+$/.test(exp) || Number(exp) * 1000 < Date.now()) return null;
       return same(sig, sign(l, Number(exp))) ? l.user : null;
     },
 
@@ -54,15 +61,16 @@ export function makeAuth(dataDir: string) {
     async attempt(ip: string, user: string, password: string): Promise<string | "wait" | null> {
       const tries = recent(ip);
       if (tries.length >= 5) return "wait";
+      // The try counts before the slow hash, so parallel requests cannot all pass the check above at once.
+      if (fails.size > 10_000) fails.clear();
+      fails.set(ip, [...tries, Date.now()]);
       const l = login();
-      const hash = await hashOf(password, Buffer.from(l?.salt ?? "00", "hex"), 32);
+      const hash = await hashOf(password, Buffer.from(l?.salt ?? "00".repeat(16), "hex"), 32);
       if (l && same(user, l.user) && timingSafeEqual(hash, Buffer.from(l.hash, "hex"))) {
         fails.delete(ip);
         const exp = Math.floor(Date.now() / 1000) + DAYS * 86400;
         return `${COOKIE}=${exp}.${sign(l, exp)}; Path=/stroje; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
       }
-      if (fails.size > 10_000) fails.clear();
-      fails.set(ip, [...tries, Date.now()]);
       return null;
     },
 
