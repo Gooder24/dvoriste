@@ -38,7 +38,11 @@ export function makeRepos(dataDir: string) {
   let fetchedAt = 0;
   try {
     const saved: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (Array.isArray(saved)) repos = saved.filter((r: Partial<Repo>) => typeof r?.name === "string" && typeof r.about === "string") as Repo[];
+    const str = (v: unknown) => typeof v === "string";
+    const ok = (r: Partial<Repo> | null) =>
+      !!r && str(r.name) && str(r.about) && str(r.pushed) && typeof r.stars === "number" &&
+      (r.lang === null || str(r.lang)) && (r.site === null || str(r.site));
+    if (Array.isArray(saved)) repos = saved.filter(ok) as Repo[];
   } catch {}
 
   async function refresh() {
@@ -57,7 +61,7 @@ export function makeRepos(dataDir: string) {
           lang: r.language,
           stars: r.stargazers_count,
           pushed: r.pushed_at ?? "",
-          site: !r.homepage ? null : /^https?:\/\//.test(r.homepage) ? r.homepage : `https://${r.homepage}`,
+          site: !r.homepage ? null : /^https?:\/\//i.test(r.homepage) ? r.homepage : `https://${r.homepage}`,
         }))
         .sort((a, b) => b.pushed.localeCompare(a.pushed));
       if (!next.length) throw new Error("GitHub returned no repositories");

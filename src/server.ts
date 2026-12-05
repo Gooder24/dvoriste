@@ -64,9 +64,12 @@ const ipOf = (req: IncomingMessage) =>
   String(req.headers["cf-connecting-ip"] ?? String(req.headers["x-forwarded-for"] ?? "").split(",")[0] ?? "").trim() || (req.socket.remoteAddress ?? "");
 
 // A request from one of Karchi's machines over Tailscale straight to Apache on hp (http://100.76.154.64:8088):
-// it has no Cloudflare header, and the last X-Forwarded-For entry, which Apache adds itself, is a tailnet address.
+// it has no Cloudflare header, the last X-Forwarded-For entry, which Apache adds itself, is a tailnet address, and it
+// names hp's address as the host, so a page whose own domain was pointed at hp (DNS rebinding) is not let in.
+const TAILNET_HOST = process.env.TAILNET_HOST ?? "100.76.154.64:8088";
 function fromTailnet(req: IncomingMessage) {
   if (req.headers["cf-connecting-ip"] !== undefined) return false;
+  if ((req.headers.host ?? "").toLowerCase() !== TAILNET_HOST) return false;
   const peer = String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1)?.trim() ?? "";
   const v4 = /^100\.(\d+)\.\d+\.\d+$/.exec(peer);
   return (v4 !== null && Number(v4[1]) >= 64 && Number(v4[1]) <= 127) || peer.toLowerCase().startsWith("fd7a:115c:a1e0:");
@@ -78,8 +81,9 @@ function crossSite(req: IncomingMessage) {
   if (site !== undefined && site !== "same-origin" && site !== "none") return true;
   const origin = req.headers.origin;
   if (origin === undefined) return false;
+  const host = (req.headers.host ?? "").toLowerCase().replace(/:(80|443)$/, "");
   try {
-    return new URL(origin).host !== req.headers.host;
+    return new URL(origin).host !== host;
   } catch {
     return true;
   }
