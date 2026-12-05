@@ -48,6 +48,8 @@ createServer(async (req, res) => {
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
     if (path === "/") return send(res, 200, HTML, home(uptime(db)));
+    // Google Search Console verifies the dvoriste.xyz property with this file, so it stays at the root.
+    if (path === "/googlef0e5859cf054b0fa.html") return send(res, 200, HTML, await readFile(join(ROOT, "static", path.slice(1))));
     if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
     if (path.startsWith("/static/") && /^[\w.-]+$/.test(path.slice(8))) {
       const name = path.slice(8);
