@@ -11,7 +11,9 @@ let pending: Promise<unknown> | null = null;
 
 async function fetchKeys() {
   const res = await fetch(`${TEAM}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(10_000) });
-  const body = (await res.json()) as { keys: Jwk[] };
+  if (!res.ok) throw new Error(`certs ${res.status}`);
+  const body = (await res.json()) as { keys?: Jwk[] };
+  if (!body.keys?.length) throw new Error("certs without keys");
   const byKid = new Map<string, CryptoKey>();
   for (const k of body.keys) {
     byKid.set(k.kid, await crypto.subtle.importKey("jwk", k, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
