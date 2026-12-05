@@ -4,7 +4,8 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 export const SITES = [
-  { id: "spevnik", name: "Spevník", url: "https://spevnik.dvoriste.xyz/", about: "piesne s akordmi, spevníky a import", open: true },
+  // The songbook shares dvoriste.xyz with this page, which has its root, so the songbook starts at /index.php.
+  { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi, spevníky a import", open: true },
   { id: "partsheet", name: "Partsheet", url: "https://partsheet.dvoriste.xyz/", about: "duchovné piesne zboru: texty, akordy, noty", open: true },
   { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", open: true },
   { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", open: true },
