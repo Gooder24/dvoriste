@@ -17,7 +17,7 @@ bun install && bun run check   # typy
 Meno a heslo pre `/stroje` (na hp uloží len hash do `data/login.json` a odhlási všetky prihlásenia):
 
 ```sh
-ssh hp 'cd dvoriste && node src/heslo.ts <meno>'   # napíš heslo, Enter, Ctrl+D
+ssh -t hp 'cd dvoriste && node src/heslo.ts <meno>'   # napíš heslo (neukazuje sa) a Enter
 ```
 
 Po piatich zlých pokusoch z jednej adresy čaká tá adresa 15 minút. Prihlásenie platí 30 dní.
