@@ -1,0 +1,16 @@
+# dvoriste.xyz
+
+Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a projekty. Po prihlásení cez
+Cloudflare Access (`/stroje`) aj živé zaťaženie mojich strojov z Prehľadu dvora na asuse.
+
+- Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
+- Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
+- Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
+- Staré odkazy spevníka (`dvoriste.xyz/<čokoľvek>`) presmeruje na `spevnik.dvoriste.xyz`.
+
+```sh
+bun install && bun run check   # typy
+./deploy.sh                    # build, rsync na hp, reštart
+```
+
+Stránku pridáš v `src/sites.ts` (`open: false` = len na `/stroje`), projekt v `PROJECTS` v `src/pages.ts`.
