@@ -29,14 +29,16 @@ const HIDDEN = new Set(["Gooder24"]);
 
 type GhRepo = {
   name: string; description: string | null; language: string | null; stargazers_count: number;
-  pushed_at: string; homepage: string | null; fork: boolean; archived: boolean; private: boolean;
+  pushed_at: string | null; homepage: string | null; fork: boolean; archived: boolean; private: boolean;
 };
 
 export function makeRepos(dataDir: string) {
   const file = join(dataDir, "repos.json");
   let repos: Repo[] = [];
+  let fetchedAt = 0;
   try {
-    repos = JSON.parse(readFileSync(file, "utf8")) as Repo[];
+    const saved: unknown = JSON.parse(readFileSync(file, "utf8"));
+    if (Array.isArray(saved)) repos = saved.filter((r: Partial<Repo>) => typeof r?.name === "string" && typeof r.about === "string") as Repo[];
   } catch {}
 
   async function refresh() {
@@ -54,18 +56,22 @@ export function makeRepos(dataDir: string) {
           about: ABOUT[r.name] ?? r.description ?? "",
           lang: r.language,
           stars: r.stargazers_count,
-          pushed: r.pushed_at,
-          site: r.homepage || null,
+          pushed: r.pushed_at ?? "",
+          site: !r.homepage ? null : /^https?:\/\//.test(r.homepage) ? r.homepage : `https://${r.homepage}`,
         }))
         .sort((a, b) => b.pushed.localeCompare(a.pushed));
       if (!next.length) throw new Error("GitHub returned no repositories");
       repos = next;
+      fetchedAt = Date.now();
       writeFileSync(file, JSON.stringify(repos));
     } catch (e) {
       console.error("repos refresh failed", e);
     }
   }
+  // Every hour; while the last try failed, every minute.
   void refresh();
-  setInterval(refresh, 3_600_000);
+  setInterval(() => {
+    if (Date.now() - fetchedAt >= 3_600_000) void refresh();
+  }, 60_000);
   return () => repos;
 }

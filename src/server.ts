@@ -72,10 +72,24 @@ function fromTailnet(req: IncomingMessage) {
   return (v4 !== null && Number(v4[1]) >= 64 && Number(v4[1]) <= 127) || peer.toLowerCase().startsWith("fd7a:115c:a1e0:");
 }
 
+// A form sent by some other site the browser has open (CSRF): the browser marks it with Sec-Fetch-Site or Origin.
+function crossSite(req: IncomingMessage) {
+  const site = req.headers["sec-fetch-site"];
+  if (site !== undefined && site !== "same-origin" && site !== "none") return true;
+  const origin = req.headers.origin;
+  if (origin === undefined) return false;
+  try {
+    return new URL(origin).host !== req.headers.host;
+  } catch {
+    return true;
+  }
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
     const path = url.pathname;
+    if (req.method === "POST" && crossSite(req)) return send(res, 403, "text/plain; charset=utf-8", "Formulár z inej stránky.", PRIVATE);
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
     if (path === "/") return send(res, 200, HTML, home(measured(), repos()));
