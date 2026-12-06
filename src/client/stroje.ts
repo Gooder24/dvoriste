@@ -1,7 +1,9 @@
 // /stroje: one tile per machine, refreshed every 5 s while the tab is visible, and below them every process of each
 // machine (failures, what runs now with live CPU and RAM, what runs later, then the folded rest), refreshed every minute.
-// Ctrl+F finds folded rows too.
+// Ctrl+F finds folded rows too. Last, which files are on which machine: a folder tree per machine that loads a folder
+// when it is opened, and a search over every name.
 import type { Machine, Usage } from "../machines.ts";
+import type { Entry, FileHit } from "../files.ts";
 import type { Proc, Procs } from "../processes.ts";
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
@@ -235,6 +237,89 @@ async function refresh() {
   if (document.visibilityState === "visible") timer = setTimeout(refresh, 5_000);
 }
 
+// ---- Súbory ----
+
+const size = (b: number) =>
+  b >= 1e9 ? `${(b / 1e9).toLocaleString("sk-SK", { maximumFractionDigits: b < 1e10 ? 1 : 0 })} GB`
+  : b >= 1e6 ? `${Math.round(b / 1e6)} MB`
+  : b >= 1e3 ? `${Math.round(b / 1e3)} kB`
+  : `${b} B`;
+const day = (s: number) => (s ? new Date(s * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" }) : "–");
+const count = (n: number) => `${n.toLocaleString("sk-SK")} ${n === 1 ? "súbor" : n >= 2 && n <= 4 ? "súbory" : "súborov"}`;
+
+type Scan = { machine: string; at: number; files: number; size: number; ok: boolean; error: string; roots: Entry[] };
+type Folder = { dirs: Entry[]; files: { name: string; size: number; mtime: number }[]; more: boolean };
+
+const dirRow = (m: string, d: Entry) =>
+  `<details class="fs" data-m="${esc(m)}" data-p="${esc(d.path)}"><summary><span class="fname">${esc(d.name)}/</span><span>${size(d.size)}</span><span>${count(d.files)}</span><span>${day(d.mtime)}</span></summary><div class="fs-in"></div></details>`;
+const fileRow = (name: string, b: number, mtime: number, title = "") =>
+  `<div class="fs-file"${title ? ` title="${esc(title)}"` : ""}><span class="fname">${esc(name)}</span><span>${size(b)}</span><span></span><span>${day(mtime)}</span></div>`;
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { cache: "no-store" });
+  if (res.status === 401 || res.status === 403) { location.reload(); throw new Error("login"); }
+  const body = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error(body.error ?? String(res.status));
+  return body;
+}
+
+// A folder's content is fetched the first time it is opened.
+$("#files").addEventListener("toggle", async (e) => {
+  const d = e.target as HTMLDetailsElement;
+  if (!d.open || !d.classList.contains("fs") || d.dataset.loaded) return;
+  d.dataset.loaded = "1";
+  const inner = d.querySelector<HTMLElement>(":scope > .fs-in")!;
+  inner.innerHTML = `<p class="hint">Načítavam…</p>`;
+  try {
+    const m = d.dataset.m ?? "";
+    const f = await getJson<Folder>(`/stroje/subory/priecinok?m=${encodeURIComponent(m)}&p=${encodeURIComponent(d.dataset.p ?? "")}`);
+    inner.innerHTML = f.dirs.map((x) => dirRow(m, x)).join("") + f.files.map((x) => fileRow(x.name, x.size, x.mtime)).join("")
+      + (f.more ? `<p class="hint">Ďalšie, menšie súbory nájde hľadanie.</p>` : "")
+      + (!f.dirs.length && !f.files.length ? `<p class="hint">Prázdny priečinok.</p>` : "");
+  } catch (err) {
+    delete d.dataset.loaded;
+    inner.innerHTML = `<p class="hint">${esc(err instanceof Error ? err.message : "Priečinok sa nepodarilo načítať.")}</p>`;
+  }
+}, true);
+
+async function loadFiles() {
+  try {
+    const { machines } = await getJson<{ machines: Scan[] }>("/stroje/subory");
+    const byId = new Map(machines.map((s) => [s.machine, s]));
+    const latest = Math.max(...machines.map((s) => s.at));
+    $("#files-sum").textContent = `Domovský priečinok každého stroja (na hp aj /srv), bez node_modules, .git, cache a skrytých priečinkov okrem ~/.work. Zoznam zo zberača na asuse z ${new Date(latest).toLocaleString("sk-SK")}. Priečinok rozbalíš kliknutím, hľadanie prejde všetky.`;
+    $("#files").innerHTML = ORDER_IDS.filter((id) => byId.has(id)).map((id) => {
+      const s = byId.get(id)!;
+      const note = s.ok ? "" : `<p class="hint">Pri poslednom zbere neodpovedal, zoznam je z ${esc(new Date(s.at).toLocaleString("sk-SK"))}.</p>`;
+      return `<section class="host" id="f-${esc(id)}"><h3>${icon(id)}<b>${esc(id)}</b><span class="sub">${count(s.files)}, ${size(s.size)}</span></h3>${note}${s.roots.map((r) => dirRow(id, r)).join("")}</section>`;
+    }).join("");
+  } catch (err) {
+    $("#files-sum").textContent = err instanceof Error && err.message !== "login" ? err.message : "Zoznam súborov sa nepodarilo načítať.";
+  }
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let searchSeq = 0;
+async function search(q: string) {
+  const out = $("#files-hits");
+  if (q.trim().length < 2) { out.innerHTML = ""; return; }
+  const seq = ++searchSeq;
+  out.innerHTML = `<p class="hint">Hľadám…</p>`;
+  try {
+    const r = await getJson<{ dirs: (Entry & { machine: string })[]; files: FileHit[]; more: boolean }>(`/stroje/subory/hladaj?q=${encodeURIComponent(q)}`);
+    if (seq !== searchSeq) return;
+    const n = r.dirs.length + r.files.length;
+    out.innerHTML = !n ? `<p class="hint">Nič sa nenašlo.</p>`
+      : `<p class="hint">${r.more ? `Ukazujem ${n} najnovších, nájdených je viac. Pridaj ďalšie slovo.` : `Nájdené: ${n}.`}</p>`
+        + r.dirs.map((d) => fileRow(`${d.machine} ${d.path}/`, d.size, d.mtime, `${count(d.files)}`)).join("")
+        + r.files.map((f) => fileRow(`${f.machine} ${f.dir}/${f.name}`, f.size, f.mtime)).join("");
+  } catch (err) {
+    if (seq === searchSeq) out.innerHTML = `<p class="hint">${esc(err instanceof Error ? err.message : "Hľadanie zlyhalo.")}</p>`;
+  }
+}
+$("#fsearch").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(searchTimer); search($<HTMLInputElement>("#fq").value); });
+$("#fq").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => search($<HTMLInputElement>("#fq").value), 700); });
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   refresh();
@@ -242,3 +327,4 @@ document.addEventListener("visibilitychange", () => {
 });
 refresh();
 refreshProcs();
+loadFiles();

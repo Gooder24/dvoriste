@@ -1,11 +1,12 @@
 // dvoriste.xyz: Karchi's home page with his sites' uptime, and /stroje (behind a name and password, src/auth.ts) with the
-// live load of his machines. The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
+// live load of his machines, their processes and which files are on which machine (src/files.ts). The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
 // sends only /, /static, /stroje and /robots.txt here and serves every other path itself. Runs in Node 24 (hp's Celeron has no SSE4.2, so Bun cannot run there):
 //   bun run build && node src/server.ts      env: PORT, HOST, DB, STATS_URL, STATS_CA
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { dataDirOf, makeAuth } from "./auth.ts";
+import { makeFiles } from "./files.ts";
 import { machines } from "./machines.ts";
 import { processes } from "./processes.ts";
 import { heslo, home, prihlasenie, stroje } from "./pages.ts";
@@ -18,6 +19,7 @@ const DB = process.env.DB ?? "data/uptime.sqlite";
 const db = openDb(DB);
 const auth = makeAuth(dataDirOf(DB));
 const repos = makeRepos(dataDirOf(DB));
+const files = makeFiles(join(dataDirOf(DB), "subory.sqlite"));
 const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES: Record<string, string> = { ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".js": "text/javascript" };
 const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
@@ -167,6 +169,20 @@ createServer(async (req, res) => {
         } catch (e) {
           console.error("processes failed", e);
           return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+        }
+      }
+      if (path.startsWith("/stroje/subory")) {
+        const json = (body: unknown, status = 200) => send(res, status, "application/json", JSON.stringify(body), PRIVATE);
+        try {
+          if (path === "/stroje/subory") return json({ machines: files.summary() });
+          if (path === "/stroje/subory/hladaj") return json(files.search((url.searchParams.get("q") ?? "").slice(0, 100)));
+          if (path === "/stroje/subory/priecinok") {
+            const folder = files.folder(url.searchParams.get("m") ?? "", url.searchParams.get("p") ?? "");
+            return folder ? json(folder) : json({ error: "Taký priečinok v zozname nie je." }, 404);
+          }
+        } catch (e) {
+          console.error("files failed", e);
+          return json({ error: e instanceof Error && e.message.startsWith("Zoznam") ? e.message : "Zoznam súborov sa nedá prečítať." }, 503);
         }
       }
       return send(res, 404, "text/plain; charset=utf-8", "Nenájdené", PRIVATE);

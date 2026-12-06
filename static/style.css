@@ -158,6 +158,22 @@ ul { list-style: none; margin: 0; padding: 0; }
 .proc dl { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 11px; margin: 0; padding: 0 11px 11px 22px; background: var(--surface); }
 .proc dt { color: var(--muted); }
 .proc dd { margin: 0; overflow-wrap: anywhere; }
+.fsearch { display: flex; flex-direction: column; gap: 4px; margin: 11px 0; }
+.fsearch label { color: var(--muted); }
+.fsearch input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); height: 33px; padding: 0 11px; max-width: 440px; }
+.fsearch input:focus { outline: none; border-color: var(--cyan); }
+.fs summary, .fs-file { display: grid; grid-template-columns: minmax(0, 1fr) 77px 121px 88px; gap: 0 11px; align-items: baseline; padding: 0 11px; }
+.fs summary { cursor: pointer; list-style: none; }
+.fs summary::-webkit-details-marker { display: none; }
+.fs summary:hover, .fs[open] > summary { background: var(--surface); }
+.fs summary > span:not(.fname), .fs-file > span:not(.fname) { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.fname { overflow-wrap: anywhere; }
+.fs > summary .fname { color: var(--cyan); }
+.fs > summary .fname::before { content: "▸ "; color: var(--muted); }
+.fs[open] > summary .fname::before { content: "▾ "; }
+.fs-in { padding-left: 11px; border-left: 1px solid var(--surface); margin-left: 11px; }
+.fs-in > .hint, #files-hits > .hint { padding: 0 11px; }
+#files-hits { margin-bottom: 11px; max-height: 440px; overflow-y: auto; }
 .rest > summary { list-style: none; cursor: pointer; }
 .rest > summary::-webkit-details-marker { display: none; }
 .rest > summary h4::after { content: " ▸"; color: var(--muted); }
@@ -168,4 +184,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   .proc[data-live] summary { grid-template-columns: minmax(0, 1fr) 55px 66px; }
   .proc[data-live] summary > span.c1 { display: block; }
   .proc dl { grid-template-columns: 1fr; padding-left: 11px; }
+  .fs summary, .fs-file { grid-template-columns: minmax(0, 1fr) 66px; gap: 0 8px; }
+  .fs summary > span:nth-child(n + 3), .fs-file > span:nth-child(n + 3) { display: none; }
+  .fs-in { margin-left: 4px; padding-left: 4px; }
 }
