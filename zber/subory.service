@@ -1,0 +1,10 @@
+[Unit]
+Description=Súbory: which files are on which of Karchi's machines, for dvoriste.xyz/stroje
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:%h/.local/share/vite-plus/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/projects/dvoriste
+ExecStart=%h/.local/share/vite-plus/bin/bun zber/subory.ts
+TimeoutStartSec=30min

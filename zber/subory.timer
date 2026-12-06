@@ -1,0 +1,9 @@
+[Unit]
+Description=Súbory five times a day
+
+[Timer]
+# Daytime only, five times so that a sleeping x270 is caught at least once; nothing at night (no Persistent=).
+OnCalendar=*-*-* 09,12,15,18,21:20:00
+
+[Install]
+WantedBy=timers.target

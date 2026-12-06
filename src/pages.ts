@@ -175,6 +175,16 @@ export function stroje(m: Measured, user: string) {
     <p class="hint" id="procs-sum">Načítavam procesy…</p>
     <div id="procs"></div>
   </section>
+  <section aria-labelledby="h-subory">
+    <h2 id="h-subory">Súbory</h2>
+    <p class="hint" id="files-sum">Načítavam zoznam súborov…</p>
+    <form class="fsearch" role="search" id="fsearch">
+      <label for="fq">Hľadaj súbor alebo priečinok na všetkých strojoch</label>
+      <input id="fq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="napr. obhajoba pdf">
+    </form>
+    <div id="files-hits" aria-live="polite"></div>
+    <div id="files"></div>
+  </section>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
     <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m, ALL))}</p>
@@ -194,7 +204,7 @@ export function prihlasenie(error = "") {
   return `${head("Prihlásenie – Karchi")}
 <header class="top">
   <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
-  <p class="bio">Zaťaženie a procesy strojov vidí len Karchi.</p>
+  <p class="bio">Zaťaženie, procesy a súbory strojov vidí len Karchi.</p>
 </header>
 <main>
   <form class="login" method="post" action="/stroje/prihlasenie">
