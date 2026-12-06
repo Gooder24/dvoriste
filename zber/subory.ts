@@ -4,7 +4,7 @@
 //   bun zber/subory.ts          scan all machines, write ~/.local/state/subory/subory.sqlite, copy it to hp
 //
 // Runs on asus (systemd user timer subory.timer, zber/README.md). Each machine lists its home (hp also /srv) with
-// one `find` over ssh, at the lowest CPU and disk priority. Left out: hidden folders in the home except ~/.work, and
+// one `find` over ssh, at the lowest CPU and disk priority. Left out: hidden folders right in the home except ~/.work, and
 // anywhere node_modules, .git, caches, build output (target), Python environments and the trash. A machine that does
 // not answer (a sleeping x270) keeps its last scan, marked with its time.
 import { Database } from "bun:sqlite";

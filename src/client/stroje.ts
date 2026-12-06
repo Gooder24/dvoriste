@@ -287,7 +287,7 @@ async function loadFiles() {
     const { machines } = await getJson<{ machines: Scan[] }>("/stroje/subory");
     const byId = new Map(machines.map((s) => [s.machine, s]));
     const latest = Math.max(...machines.map((s) => s.at));
-    $("#files-sum").textContent = `Domovský priečinok každého stroja (na hp aj /srv), bez node_modules, .git, cache a skrytých priečinkov okrem ~/.work. Zoznam zo zberača na asuse z ${new Date(latest).toLocaleString("sk-SK")}. Priečinok rozbalíš kliknutím, hľadanie prejde všetky.`;
+    $("#files-sum").textContent = `Domovský priečinok každého stroja (na hp aj /srv), bez node_modules, .git, cache a skrytých priečinkov priamo v domovskom (okrem ~/.work). Zoznam zo zberača na asuse z ${new Date(latest).toLocaleString("sk-SK")}. Priečinok rozbalíš kliknutím, hľadanie prejde všetky.`;
     $("#files").innerHTML = ORDER_IDS.filter((id) => byId.has(id)).map((id) => {
       const s = byId.get(id)!;
       const note = s.ok ? "" : `<p class="hint">Pri poslednom zbere neodpovedal, zoznam je z ${esc(new Date(s.at).toLocaleString("sk-SK"))}.</p>`;
