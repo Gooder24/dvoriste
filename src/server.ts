@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { dataDirOf, makeAuth } from "./auth.ts";
 import { machines } from "./machines.ts";
+import { processes } from "./processes.ts";
 import { heslo, home, prihlasenie, stroje } from "./pages.ts";
 import { makeRepos } from "./repos.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
@@ -154,9 +155,17 @@ createServer(async (req, res) => {
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {
-          return send(res, 200, "application/json", JSON.stringify({ machines: await machines(), at: Date.now() }), PRIVATE);
+          return send(res, 200, "application/json", JSON.stringify({ ...(await machines()), at: Date.now() }), PRIVATE);
         } catch (e) {
           console.error("machines failed", e);
+          return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+        }
+      }
+      if (path === "/stroje/procesy") {
+        try {
+          return send(res, 200, "application/json", JSON.stringify(await processes()), PRIVATE);
+        } catch (e) {
+          console.error("processes failed", e);
           return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
         }
       }

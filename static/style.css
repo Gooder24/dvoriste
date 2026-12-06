@@ -130,3 +130,39 @@ ul { list-style: none; margin: 0; padding: 0; }
   .site { grid-template-columns: 11px minmax(0, 1fr) 88px; }
   .days { grid-column: 2 / 4; grid-row: 2; margin-top: 4px; grid-template-columns: repeat(30, 1fr); }
 }
+
+/* Processes: one block per machine, groups in the order a developer needs them, each row folds out its details. */
+.host { margin-top: 22px; }
+.host h3 { display: grid; grid-template-columns: 22px auto 1fr; align-items: center; gap: 0 8px; font-size: 11px; font-weight: normal; margin: 0 0 6px; }
+.host h3 b { font-weight: normal; }
+.host h3 .sub { text-align: right; color: var(--muted); }
+.host h3 em { font-style: normal; }
+.host h4 { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: normal; margin: 11px 0 0; padding-left: 11px; }
+.host h4::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--c, var(--line)); }
+.host h4 span { color: var(--muted); }
+.g-0 { --c: var(--problem); }
+.g-1 { --c: var(--green); }
+.g-2 { --c: var(--cyan); }
+.g-3 { --c: var(--grey); }
+.bad { color: var(--problem); }
+.proc { border-bottom: 1px solid var(--surface); }
+.proc summary { display: grid; grid-template-columns: minmax(0, 1fr) 110px 88px 88px; gap: 0 11px; align-items: baseline; padding: 0 11px; cursor: pointer; list-style: none; }
+.proc summary::-webkit-details-marker { display: none; }
+.proc summary:hover, .proc[open] summary { background: var(--surface); }
+.proc summary > span:not(.pname) { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proc summary > .bad { color: var(--problem); }
+.pname { display: flex; gap: 11px; min-width: 0; }
+.pname b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pname small { font-size: 11px; color: var(--muted); flex: none; }
+.proc dl { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 11px; margin: 0; padding: 0 11px 11px 22px; background: var(--surface); }
+.proc dt { color: var(--muted); }
+.proc dd { margin: 0; overflow-wrap: anywhere; }
+.rest > summary { list-style: none; cursor: pointer; }
+.rest > summary::-webkit-details-marker { display: none; }
+.rest > summary h4::after { content: " ▸"; color: var(--muted); }
+.rest[open] > summary h4::after { content: " ▾"; }
+@media (max-width: 640px) {
+  .proc summary { grid-template-columns: minmax(0, 1fr) 99px; gap: 0 8px; }
+  .proc summary > span.c1, .proc summary > span.c2 { display: none; }
+  .proc dl { grid-template-columns: 1fr; padding-left: 11px; }
+}

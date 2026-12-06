@@ -167,6 +167,11 @@ export function stroje(m: Measured, user: string) {
     <h2 id="h-stroje">Zaťaženie</h2>
     <div class="machines" id="machines"></div>
   </section>
+  <section aria-labelledby="h-procesy">
+    <h2 id="h-procesy">Procesy</h2>
+    <p class="hint" id="procs-sum">Načítavam procesy…</p>
+    <div id="procs"></div>
+  </section>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
     <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m, ALL))}</p>
@@ -186,7 +191,7 @@ export function prihlasenie(error = "") {
   return `${head("Prihlásenie – Karchi")}
 <header class="top">
   <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
-  <p class="bio">Zaťaženie strojov vidí len Karchi.</p>
+  <p class="bio">Zaťaženie a procesy strojov vidí len Karchi.</p>
 </header>
 <main>
   <form class="login" method="post" action="/stroje/prihlasenie">
