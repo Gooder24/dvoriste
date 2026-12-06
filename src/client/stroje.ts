@@ -141,7 +141,14 @@ function procRow(p: Proc, group: string) {
 }
 
 // Open rows survive a refresh and a reload of the page (until the tab closes).
-const opened = () => new Set<string>(JSON.parse(sessionStorage.getItem("procs-open") ?? "[]") as string[]);
+function opened() {
+  try {
+    const ids: unknown = JSON.parse(sessionStorage.getItem("procs-open") ?? "[]");
+    return new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set<string>();
+  }
+}
 $("#procs").addEventListener("toggle", (e) => {
   const d = e.target as HTMLDetailsElement, id = d.dataset.id;
   if (!id) return;
