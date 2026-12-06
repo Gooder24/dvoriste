@@ -164,5 +164,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 @media (max-width: 640px) {
   .proc summary { grid-template-columns: minmax(0, 1fr) 99px; gap: 0 8px; }
   .proc summary > span.c1, .proc summary > span.c2 { display: none; }
+  .proc[data-live] summary { grid-template-columns: minmax(0, 1fr) 55px 66px; }
+  .proc[data-live] summary > span.c1 { display: block; }
   .proc dl { grid-template-columns: 1fr; padding-left: 11px; }
 }
