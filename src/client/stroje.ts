@@ -140,13 +140,23 @@ function procRow(p: Proc, group: string) {
   return `<details class="proc"${live} data-id="${esc(p.id)}"><summary><span class="pname"><b>${esc(p.name)}</b><small>${esc(KINDS[p.kind] ?? p.kind)}</small></span>${cells.map((c, i) => `<span class="c${i}${group === "chyba" && i === 1 ? " bad" : ""}">${esc(c)}</span>`).join("")}</summary>${details(p)}</details>`;
 }
 
+// Open rows survive a refresh and a reload of the page (until the tab closes).
+const opened = () => new Set<string>(JSON.parse(sessionStorage.getItem("procs-open") ?? "[]") as string[]);
+$("#procs").addEventListener("toggle", (e) => {
+  const d = e.target as HTMLDetailsElement, id = d.dataset.id;
+  if (!id) return;
+  const set = opened();
+  if (d.open) set.add(id); else set.delete(id);
+  sessionStorage.setItem("procs-open", JSON.stringify([...set]));
+}, true);
+
 let procs: Procs | null = null;
 let usage: Usage = {};
 
 function renderProcs() {
   if (!procs) return;
   const root = $("#procs");
-  const open = new Set([...root.querySelectorAll<HTMLElement>("details[open]")].map((d) => d.dataset.id ?? ""));
+  const open = opened();
   const failing = procs.rows.filter((p) => p.status === "chyba").length;
   $("#procs-sum").textContent = `${procs.rows.length} procesov, ${failing ? `${failing} s chybou` : "žiadny s chybou"}. Zoznam zo zberača na asuse, obnovený ${new Date(procs.at).toLocaleTimeString("sk-SK")}. Riadok rozbalíš kliknutím, Ctrl+F nájde aj zbalené.`;
   root.innerHTML = ORDER_IDS.map((id) => {
@@ -176,6 +186,8 @@ function paintUsage() {
   for (const row of document.querySelectorAll<HTMLElement>("[data-live]")) {
     const u = usage[row.dataset.live ?? ""];
     const [cpu, mem] = row.querySelectorAll<HTMLElement>(".c0, .c1");
+    // Some running entries have no process of their own (an applied firewall rule), so there is nothing to measure.
+    row.title = u ? "" : "Pre túto položku zberač nemá živé čísla, napríklad pravidlo bez vlastného procesu.";
     if (cpu) cpu.textContent = u ? `${u.cpu.toLocaleString("sk-SK", { maximumFractionDigits: 1 })} %` : "–";
     if (mem) mem.textContent = u ? mb(u.mem) : "–";
   }
