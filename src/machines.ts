@@ -8,7 +8,7 @@ import { get } from "node:https";
 const STATS = process.env.STATS_URL ?? "https://100.110.180.15:8443/_automations/stats";
 const CA = process.env.STATS_CA ? readFileSync(process.env.STATS_CA, "utf8") : undefined;
 
-function getJson(url: string): Promise<unknown> {
+export function getJson(url: string): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const req = get(url, { ca: CA, timeout: 10_000 }, (res) => {
       let body = "";
@@ -56,11 +56,19 @@ type Host = {
 
 export type Machine = Omit<Host, "error"> & { id: string; about: string };
 
-let cache: { at: number; data: Machine[] } | null = null;
+/** Live CPU % and RAM bytes of each running process, by its id in src/processes.ts. */
+export type Usage = Record<string, { cpu: number; mem: number }>;
 
-export async function machines(): Promise<Machine[]> {
-  if (cache && Date.now() - cache.at < 4_000) return cache.data;
-  const body = (await getJson(STATS)) as { hosts: Record<string, Partial<Host>> };
+let cache: { at: number; data: Machine[]; usage: Usage } | null = null;
+
+export async function machines(): Promise<{ machines: Machine[]; usage: Usage }> {
+  if (cache && Date.now() - cache.at < 4_000) return { machines: cache.data, usage: cache.usage };
+  const body = (await getJson(STATS)) as { hosts: Record<string, Partial<Host>>; procs?: Record<string, unknown> };
+  const usage: Usage = {};
+  for (const [id, p] of Object.entries(body.procs ?? {})) {
+    const { cpu, mem } = (p ?? {}) as Record<string, unknown>;
+    if (typeof cpu === "number" && typeof mem === "number") usage[id] = { cpu, mem };
+  }
   const data = ORDER.map((id) => {
     const h = body.hosts[id] ?? { offline: true };
     return {
@@ -80,6 +88,6 @@ export async function machines(): Promise<Machine[]> {
       offline: h.offline ?? true,
     };
   });
-  cache = { at: Date.now(), data };
-  return data;
+  cache = { at: Date.now(), data, usage };
+  return { machines: data, usage };
 }
