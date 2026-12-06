@@ -19,7 +19,10 @@ const PROFILES = [
   { net: "GitHub", handle: "Gooder24", url: "https://github.com/Gooder24", cls: "gh" },
   { net: "Instagram", handle: "karel_v_oblacich", url: "https://www.instagram.com/karel_v_oblacich/", cls: "ig" },
   { net: "Facebook", handle: "Karol Ľupták", url: "https://www.facebook.com/profile.php?id=100044671686251", cls: "fb" },
+  { net: "X", handle: "Gooder24", url: "https://x.com/Gooder24", cls: "x" },
   { net: "Discord", handle: "karchi24", url: "https://discord.com/users/809861629344350268", cls: "dc" },
+  // Discord opens a profile only by its number, and this account's number is not known: the name is shown as text.
+  { net: "Discord", handle: "gooder24", url: "", cls: "dc" },
 ];
 
 // Colour of each language, from the KarchiOS palette (static/style.css .l-*).
@@ -128,7 +131,7 @@ export function home(m: Measured, repos: Repo[]) {
   <h1>Karchi</h1>
   <p class="bio">Žilina. Študujem duálne v eSYST, kde robím na SPOTREXe, portáli s diaľkovými odpočtami vodomerov a rozdeľovačov tepla v bytových domoch. Popri tom staviam Linux a nástroje pre AI agentov.</p>
   <nav class="links" aria-label="Odkazy">
-${PROFILES.map((p) => `    <a class="net ${p.cls}" href="${p.url}"><b>${p.net}</b> ${esc(p.handle)}</a>`).join("\n")}
+${PROFILES.map((p) => (p.url ? `    <a class="net ${p.cls}" href="${p.url}"><b>${p.net}</b> ${esc(p.handle)}</a>` : `    <span class="net ${p.cls}"><b>${p.net}</b> ${esc(p.handle)}</span>`)).join("\n")}
     <a href="/stroje">Stroje</a>
   </nav>
 </header>

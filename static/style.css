@@ -42,7 +42,7 @@ h1 { font-size: 44px; line-height: 55px; margin: 0; font-weight: normal; }
 h1 .home { text-decoration: none; }
 .bio { color: var(--muted); max-width: 66ch; margin: 11px 0; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 11px 22px; }
-.links a, .links .who { display: inline-flex; align-items: center; height: 33px; padding: 0 11px; border-radius: var(--radius); background: var(--surface); text-decoration: none; }
+.links a, .links span.net, .links .who { display: inline-flex; align-items: center; height: 33px; padding: 0 11px; border-radius: var(--radius); background: var(--surface); text-decoration: none; }
 .links .who { color: var(--muted); background: none; padding: 0; }
 .links form { display: contents; }
 button { font: inherit; color: var(--text); height: 33px; padding: 0 11px; border: 0; border-radius: var(--radius); background: var(--surface); cursor: pointer; }
@@ -80,6 +80,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .net.gh { --c: var(--text); }
 .net.ig { --c: var(--problem); }
 .net.fb { --c: var(--accent); }
+.net.x { --c: var(--grey); }
 .net.dc { --c: var(--cyan); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 11px; }
