@@ -1,11 +1,13 @@
-// Server-rendered HTML of dvoriste.xyz. One stylesheet, one pixel font, no client code on the home page.
+// Server-rendered HTML of dvoriste.xyz. The shared tokens and one stylesheet, one pixel font, no client code on the home page.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Repo } from "./repos.ts";
 import { SITES, type Uptime } from "./sites.ts";
 
-// Cloudflare caches /static for a day, so the stylesheet link carries a hash of its content.
-const CSS_V = createHash("sha256").update(readFileSync(new URL("../static/style.css", import.meta.url))).digest("hex").slice(0, 10);
+// Cloudflare caches /static for a day, so each stylesheet link carries a hash of its content.
+const version = (file: string) => createHash("sha256").update(readFileSync(new URL(`../static/${file}`, import.meta.url))).digest("hex").slice(0, 10);
+const TOKENS_V = version("karchi-tokens.css");
+const CSS_V = version("style.css");
 
 export type Measured = { up: Uptime[]; first: Map<string, number>; from: number };
 
@@ -120,6 +122,7 @@ const head = (title: string) => `<!doctype html>
 <title>${esc(title)}</title>
 <meta name="description" content="Karchi zo Žiliny: moje stránky, projekty a či práve bežia.">
 <link rel="preload" href="/static/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/karchi-tokens.css?v=${TOKENS_V}">
 <link rel="stylesheet" href="/static/style.css?v=${CSS_V}">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 </head>
