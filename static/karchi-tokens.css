@@ -1,0 +1,95 @@
+/* Karchi's web tokens: one source for Učenie, dvoriste and (at its rewrite) Weft. Rules and components: DIZAJN.md.
+   Apps keep a byte-for-byte copy and load it before their own stylesheet; tests/web-tokens.ts fails when a copy drifts
+   or a colour leaves the palette. Dark is KarchiOS desktop-future (desktop-future.json), light is the same palette
+   turned over (Weft's and Učenie's light values). An app without a light mode sets color-scheme: dark on :root. */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces rise: --page window, --panel side and boxes, --soft controls, --hover under the pointer */
+  --page: light-dark(#f4f6f3, #000a07);
+  --panel: light-dark(#ffffff, #0a1512);
+  --soft: light-dark(#e4e9e5, #1a2320);
+  --hover: light-dark(#d8dfda, #26302c);
+
+  /* Lines: --line divides, --line-strong is the border of a control or panel */
+  --line: light-dark(#dde3de, #26302c);
+  --line-strong: light-dark(#8f9893, #585f5d);
+
+  /* Text */
+  --text: light-dark(#0a1512, #f0f0eb);
+  --muted: light-dark(#4c5753, #b4b4b0);
+
+  /* One accent in two forms, never swapped: --accent is a fill with --accent-text on it, --link the accent as text */
+  --accent: light-dark(#3d6670, #628790);
+  --accent-text: light-dark(#ffffff, #000a07);
+  --link: light-dark(#2f6670, #a2cdc4);
+
+  /* Colour means state */
+  --notice: light-dark(#3f7a2a, #a1d289);
+  --info: light-dark(#2b6e6d, #abe7e6);
+  --warning: light-dark(#8a6420, #e2c08d);
+  --error: light-dark(#b8443a, #e5786d);
+
+  /* What dims the page under a dialog */
+  --scrim: #000a078c;
+
+  /* Shape: --radius controls, --radius-s small things inside them, --radius-l what floats; --bw every border */
+  --radius: 10px;
+  --radius-s: 6px;
+  --radius-l: 14px;
+  --bw: 2px;
+
+  /* Type: one cut of Departure Mono on its 11 px grid; never bold (the browser would smear a drawn one) */
+  --font: 'Departure Mono', ui-monospace, monospace;
+  --fs: 11px;
+  --fs-2: 22px;
+  --fs-3: 44px;
+  --lh: 14px;
+  --lh-2: 28px;
+
+  /* Spacing and the height of a control, a list row and a field */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --row: 32px;
+}
+
+/* A browser without light-dark() (Chrome < 123, Safari < 17.5, Firefox < 120) gets the dark desktop. */
+@supports not (color: light-dark(black, white)) {
+  :root {
+    color-scheme: dark;
+    --page: #000a07;
+    --panel: #0a1512;
+    --soft: #1a2320;
+    --hover: #26302c;
+    --line: #26302c;
+    --line-strong: #585f5d;
+    --text: #f0f0eb;
+    --muted: #b4b4b0;
+    --accent: #628790;
+    --accent-text: #000a07;
+    --link: #a2cdc4;
+    --notice: #a1d289;
+    --info: #abe7e6;
+    --warning: #e2c08d;
+    --error: #e5786d;
+  }
+}
+
+/* A phone: 11 px is hard to read under a finger */
+@media (max-width: 700px) and (hover: none) {
+  :root {
+    --fs: 14px;
+    --lh: 19px;
+  }
+}
+
+/* A fixed mode, for an app with its own switch */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+/* Focus is always visible: an outline in the text colour, no shadow */
+:focus-visible { outline: var(--bw) solid var(--text); outline-offset: 0; }
