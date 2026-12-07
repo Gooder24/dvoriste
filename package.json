@@ -8,7 +8,8 @@
   "scripts": {
     "build": "bun build src/client/stroje.ts --minify --target=browser --outfile=dist/stroje.js",
     "start": "node src/server.ts",
-    "check": "tsc --noEmit && tsc --noEmit -p zber"
+    "check": "tsc --noEmit && tsc --noEmit -p zber",
+    "test": "node --test src/auth.test.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
