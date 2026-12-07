@@ -5,13 +5,11 @@ import { DatabaseSync } from "node:sqlite";
 
 export const SITES = [
   // The songbook shares dvoriste.xyz with this page, which has its root, so the songbook starts at /index.php.
-  { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi, spevníky a import", open: true },
+  { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi a spevníky", open: true },
   { id: "partsheet", name: "Partsheet", url: "https://partsheet.dvoriste.xyz/", about: "duchovné piesne zboru: texty, akordy, noty", open: true },
   { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", open: true },
   { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", open: true },
   { id: "langwhy", name: "langwhy", url: "https://langwhy.dev/", about: "prečo existuje každý programovací jazyk", open: true },
-  { id: "beta", name: "Spevník beta", url: "https://beta.dvoriste.xyz/", about: "nové funkcie spevníka na skúšku", open: true },
-  { id: "import", name: "Import piesní", url: "https://import.dvoriste.xyz/", about: "piesne z nahrávky, textu a PDF", open: true },
   { id: "spotrex", name: "SPOTREX demo", url: "https://spotrex.dvoriste.xyz/", about: "rozúčtovanie nanečisto (eSYST)", open: false },
   { id: "esyst-social", name: "eSYST social", url: "https://esyst-social.dvoriste.xyz/", about: "príspevky eSYST na sociálne siete", open: false },
   { id: "rerun", name: "Rerun", url: "https://rerun.dvoriste.xyz/", about: "Weft a Prehľad dvora", open: false },
