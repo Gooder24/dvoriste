@@ -31,6 +31,17 @@ nice -n 19 ionice -c3 find "$H" ${extra.map((e) => `"${e}"`).join(" ")} -xdev \\
 `;
 
 
+// The tables src/files.ts reads.
+export const SCHEMA = `
+    CREATE TABLE scans (machine TEXT PRIMARY KEY, at INTEGER, files INTEGER, size INTEGER, ok INTEGER, error TEXT);
+    CREATE TABLE dirs (id INTEGER PRIMARY KEY, machine TEXT, path TEXT, parent TEXT, name TEXT, key TEXT, pkey TEXT,
+                       size INTEGER, files INTEGER, mtime INTEGER);
+    CREATE UNIQUE INDEX dirs_path ON dirs (machine, path);
+    CREATE INDEX dirs_parent ON dirs (machine, parent);
+    CREATE TABLE files (dir INTEGER, name TEXT, key TEXT, size INTEGER, mtime INTEGER);
+    CREATE INDEX files_dir ON files (dir);
+  `;
+
 type Dir = { size: number; files: number; mtime: number };
 
 async function scan(m: (typeof MACHINES)[number]) {
@@ -74,7 +85,7 @@ async function scan(m: (typeof MACHINES)[number]) {
   return { files, dirs, roots };
 }
 
-function write(db: Database, machine: string, r: Awaited<ReturnType<typeof scan>>) {
+export function write(db: Database, machine: string, r: Awaited<ReturnType<typeof scan>>) {
   const dirIns = db.prepare("INSERT INTO dirs (machine, path, parent, name, key, pkey, size, files, mtime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const fileIns = db.prepare("INSERT INTO files VALUES (?, ?, ?, ?, ?)");
   db.transaction(() => {
@@ -102,15 +113,7 @@ async function main() {
   const tmp = `${DB}.new`;
   rmSync(tmp, { force: true });
   const db = new Database(tmp);
-  db.exec(`
-    CREATE TABLE scans (machine TEXT PRIMARY KEY, at INTEGER, files INTEGER, size INTEGER, ok INTEGER, error TEXT);
-    CREATE TABLE dirs (id INTEGER PRIMARY KEY, machine TEXT, path TEXT, parent TEXT, name TEXT, key TEXT, pkey TEXT,
-                       size INTEGER, files INTEGER, mtime INTEGER);
-    CREATE UNIQUE INDEX dirs_path ON dirs (machine, path);
-    CREATE INDEX dirs_parent ON dirs (machine, parent);
-    CREATE TABLE files (dir INTEGER, name TEXT, key TEXT, size INTEGER, mtime INTEGER);
-    CREATE INDEX files_dir ON files (dir);
-  `);
+  db.exec(SCHEMA);
   if (existsSync(DB)) db.exec(`ATTACH '${DB.replaceAll("'", "''")}' AS old`);
   const results = await Promise.allSettled(MACHINES.map((m) => scan(m)));
   const report: string[] = [];
@@ -146,4 +149,5 @@ async function main() {
   }
 }
 
-await main();
+// Imported (by the tests) it only defines; run as `bun zber/subory.ts` it scans.
+if (import.meta.main) await main();
