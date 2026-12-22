@@ -169,14 +169,33 @@ export function stroje(m: Measured, user: string) {
   </nav>
 </header>
 <main>
+  <section aria-labelledby="h-pozor">
+    <h2 id="h-pozor">Vyžaduje pozornosť</h2>
+    <ul class="alerts" id="alerts" aria-live="polite"><li class="calm">Načítavam…</li></ul>
+  </section>
   <section aria-labelledby="h-stroje">
     <h2 id="h-stroje">Zaťaženie</h2>
+    <div class="jobs" id="jobs" hidden></div>
     <div class="machines" id="machines"></div>
   </section>
   <section aria-labelledby="h-procesy">
     <h2 id="h-procesy">Procesy</h2>
     <p class="hint" id="procs-sum">Načítavam procesy…</p>
     <div id="procs"></div>
+  </section>
+  <section aria-labelledby="h-ai">
+    <h2 id="h-ai">AI a proxy</h2>
+    <div id="proxy"><p class="hint">Načítavam stav proxy…</p></div>
+    <div class="pick" role="group" aria-label="Obdobie spotreby">
+      <button type="button" data-days="7" aria-pressed="true">7 dní</button>
+      <button type="button" data-days="30" aria-pressed="false">30 dní</button>
+    </div>
+    <div id="tokens"></div>
+  </section>
+  <section aria-labelledby="h-ulozisko">
+    <h2 id="h-ulozisko">Úložisko</h2>
+    <p class="hint" id="disks-sum">Načítavam disky…</p>
+    <ul class="disks" id="disks"></ul>
   </section>
   <section aria-labelledby="h-subory">
     <h2 id="h-subory">Súbory</h2>

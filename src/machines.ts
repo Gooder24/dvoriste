@@ -3,6 +3,7 @@
 // page only asks while someone looks at it.
 import { readFileSync } from "node:fs";
 import { get } from "node:https";
+import { cleanProxy, type Proxy } from "./ai.ts";
 
 // Caddy on asus signs it with its own root (~/matrix-spike/web/pki/root.crt there), copied next to the service.
 const STATS = process.env.STATS_URL ?? "https://asus:8443/_automations/stats";
@@ -52,31 +53,75 @@ type Host = {
   os: string | null;
   offline: boolean;
   error: string | null;
+  // The last 24 hours: CPU in %, RAM in bytes, and the epoch seconds of each and of the first sample.
+  cpu_peak_24h: number | null;
+  cpu_peak_at: number | null;
+  mem_peak_24h: number | null;
+  mem_peak_at: number | null;
+  peak_since: number | null;
+  /** Disks beside the main one, such as a plugged-in external drive. */
+  disks: { name: string; used: number; size: number }[];
+  seen: number | null;
 };
 
-export type Machine = Omit<Host, "error"> & { id: string; about: string };
+/** "asleep": x270, a notebook that is off most of the day. "unknown": nobody could measure it now. */
+export type State = "ok" | "offline" | "asleep" | "unknown";
+type Peak = { value: number; at: number };
+export type Machine = Pick<Host, "cpu" | "mem" | "disk" | "temp" | "load" | "uptime" | "battery" | "history" | "cpu_model" | "threads" | "os" | "disks"> & {
+  id: string;
+  about: string;
+  state: State;
+  /** Epoch ms of the last answer. */
+  seen: number | null;
+  peak: { cpu: Peak | null; mem: Peak | null; since: number } | null;
+};
+export type Job = { name: string; cpu: number; mem: number; seconds: number };
+export type Load = {
+  machines: Machine[];
+  usage: Usage;
+  /** Heavy jobs running on asus now. */
+  jobs: Job[];
+  /** Epoch ms of the newest web backup on asus. */
+  backup: number | null;
+  proxy: Proxy | null;
+};
 
 /** Live CPU % and RAM bytes of each running process, by its id in src/processes.ts. */
 export type Usage = Record<string, { cpu: number; mem: number }>;
 
-let cache: { at: number; data: Machine[]; usage: Usage } | null = null;
+// The collector reaches vps only through x270, so while x270 sleeps nobody knows how vps is.
+const VIA: Record<string, string> = { vps: "x270" };
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const peak = (value: unknown, at: unknown): Peak | null => (num(value) === null || num(at) === null ? null : { value: num(value)!, at: num(at)! * 1000 });
 
-export async function machines(): Promise<{ machines: Machine[]; usage: Usage }> {
-  if (cache && Date.now() - cache.at < 4_000) return { machines: cache.data, usage: cache.usage };
-  const body = (await getJson(STATS)) as { hosts: Record<string, Partial<Host>>; procs?: Record<string, unknown> };
+export function stateOf(id: string, hosts: Record<string, Partial<Host>>): State {
+  const h = hosts[id];
+  if (!h) return "unknown";
+  if (!h.offline) return "ok";
+  if (id === "x270") return "asleep";
+  const via = VIA[id];
+  return via && hosts[via]?.offline !== false ? "unknown" : "offline";
+}
+
+export function clean(body: Record<string, unknown>): Load {
+  const hosts = (body.hosts ?? {}) as Record<string, Partial<Host>>;
   const usage: Usage = {};
-  for (const [id, p] of Object.entries(body.procs ?? {})) {
+  for (const [id, p] of Object.entries((body.procs ?? {}) as Record<string, unknown>)) {
     const { cpu, mem } = (p ?? {}) as Record<string, unknown>;
     if (typeof cpu === "number" && typeof mem === "number") usage[id] = { cpu, mem };
   }
-  const data = ORDER.map((id) => {
-    const h = body.hosts[id] ?? { offline: true };
+  const machines = ORDER.map((id): Machine => {
+    const h = hosts[id] ?? {};
     return {
       id,
       about: ABOUT[id],
+      state: stateOf(id, hosts),
+      seen: h.seen ? h.seen * 1000 : null,
       cpu: h.cpu ?? null,
       mem: h.mem ?? null,
       disk: h.disk ?? null,
+      disks: (h.disks ?? []).flatMap((d) => (typeof d.name === "string" && num(d.used) !== null && num(d.size) ? [{ name: d.name.slice(0, 40), used: d.used, size: d.size }] : [])),
+      peak: h.peak_since ? { cpu: peak(h.cpu_peak_24h, h.cpu_peak_at), mem: peak(h.mem_peak_24h, h.mem_peak_at), since: h.peak_since * 1000 } : null,
       temp: h.temp || null,
       load: h.load ?? null,
       uptime: h.uptime ?? null,
@@ -85,9 +130,20 @@ export async function machines(): Promise<{ machines: Machine[]; usage: Usage }>
       cpu_model: h.cpu_model?.replace(/\s+/g, " ").trim() ?? null,
       threads: h.threads ?? null,
       os: h.os ?? null,
-      offline: h.offline ?? true,
     };
   });
-  cache = { at: Date.now(), data, usage };
-  return { machines: data, usage };
+  const jobs = (Array.isArray(body.jobs) ? (body.jobs as Record<string, unknown>[]) : []).flatMap((j) =>
+    typeof j?.name === "string" ? [{ name: j.name.slice(0, 80), cpu: num(j.cpu) ?? 0, mem: num(j.mem) ?? 0, seconds: num(j.seconds) ?? 0 }] : [],
+  );
+  const backup = num((body.backup as Record<string, unknown> | undefined)?.at);
+  return { machines, usage, jobs, backup: backup === null ? null : backup * 1000, proxy: cleanProxy(body.proxy) };
+}
+
+let cache: { at: number; load: Load } | null = null;
+
+export async function machines(): Promise<Load> {
+  if (cache && Date.now() - cache.at < 4_000) return cache.load;
+  const load = clean((await getJson(STATS)) as Record<string, unknown>);
+  cache = { at: Date.now(), load };
+  return load;
 }

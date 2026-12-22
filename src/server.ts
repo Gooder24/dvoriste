@@ -5,6 +5,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
+import { ai } from "./ai.ts";
+import { attention, type Scan } from "./attention.ts";
 import { dataDirOf, makeAuth } from "./auth.ts";
 import { makeFiles } from "./files.ts";
 import { machines } from "./machines.ts";
@@ -94,6 +96,21 @@ function crossSite(req: IncomingMessage) {
   }
 }
 
+// The load with what needs attention. The list of processes and the file scan may fail on their own: the page still
+// shows the rest and says what it does not know.
+async function overview() {
+  const load = await machines();
+  const procs = await processes().catch((e: unknown) => (console.error("processes failed", e), null));
+  let scans: Scan[] | null = null;
+  try {
+    scans = files.scans();
+  } catch (e) {
+    console.error("files failed", e);
+  }
+  const { backup, proxy, ...shown } = load;
+  return { ...shown, attention: attention({ ...load, procs, scans, now: Date.now() }), at: Date.now() };
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
@@ -157,9 +174,17 @@ createServer(async (req, res) => {
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {
-          return send(res, 200, "application/json", JSON.stringify({ ...(await machines()), at: Date.now() }), PRIVATE);
+          return send(res, 200, "application/json", JSON.stringify(await overview()), PRIVATE);
         } catch (e) {
           console.error("machines failed", e);
+          return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+        }
+      }
+      if (path === "/stroje/ai") {
+        try {
+          return send(res, 200, "application/json", JSON.stringify(await ai()), PRIVATE);
+        } catch (e) {
+          console.error("ai failed", e);
           return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
         }
       }

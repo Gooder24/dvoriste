@@ -24,6 +24,8 @@ export function makeFiles(path: string) {
   const LIMIT = 300;
 
   return {
+    /** When each machine was scanned, epoch ms. */
+    scans: () => open().prepare("SELECT machine, at FROM scans").all() as { machine: string; at: number }[],
     // Every machine with its last scan and its top folders (the home, on hp also /srv).
     summary() {
       const d = open();

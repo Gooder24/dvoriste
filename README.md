@@ -2,7 +2,9 @@
 
 Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a projekty. Po prihlásení menom a heslom
 (`/stroje`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
-a ktoré súbory sú na ktorom stroji (strom priečinkov s veľkosťami a hľadanie podľa mena).
+a ktoré súbory sú na ktorom stroji (strom priečinkov s veľkosťami a hľadanie podľa mena). Navrchu je, čo vyžaduje
+pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu), a ďalej ťažké úlohy na asuse, všetky disky
+a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
 - Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
 - Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
