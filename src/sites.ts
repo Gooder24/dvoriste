@@ -16,6 +16,7 @@ export const SITES = [
   { id: "spotrex", name: "SPOTREX demo", url: "https://spotrex.dvoriste.xyz/", about: "rozúčtovanie nanečisto (eSYST)", open: false },
   { id: "esyst-social", name: "eSYST social", url: "https://esyst-social.dvoriste.xyz/", about: "príspevky eSYST na sociálne siete", open: false },
   { id: "rerun", name: "Rerun", url: "https://rerun.dvoriste.xyz/", about: "Weft a Prehľad dvora", open: false },
+  { id: "streak", name: "Streak", url: "https://streak.dvoriste.xyz/", about: "streaky a denné zápisy dvoch ľudí", open: false },
   { id: "weft", name: "Weft", url: "https://weft.dvoriste.xyz/", about: "všetky chaty v jednom okne", open: true },
 ] as const;
 
