@@ -8,6 +8,7 @@ export const SITES = [
   { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi a spevníky", open: true },
   { id: "partsheet", name: "Partsheet", url: "https://partsheet.dvoriste.xyz/", about: "duchovné piesne zboru: texty, akordy, noty", open: true },
   { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", open: true },
+  { id: "general", name: "General", url: "https://general.dvoriste.xyz/", about: "bežné piesne: slovenské, české, anglické, ľudovky", open: true },
   { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", open: true },
   { id: "typegg", name: "Rebríček TypeGG", url: "https://dvoriste.xyz/typegg/", about: "školský rebríček v písaní na klávesnici", open: true },
   { id: "typegg-skoly", name: "TypeGG pre školy", url: "https://typegg.dvoriste.xyz/", about: "ukážka: cvičenia z učebnice písania v štýle TypeGG", open: true },
