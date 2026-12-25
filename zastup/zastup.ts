@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { setTimeout as sleep } from "node:timers/promises";
 import { foldersOf, parseUnit, SHIFT, type Web } from "./units.ts";
 
-const HP = "hp-620@hp";
+const HP = "hp-620@hp-620"; // Tailscale name, so no address is written in this public repo
 const LIB = "/usr/local/lib/zastup";
 const NODE = `${LIB}/node`;
 const ROOT = "/srv/zastup";

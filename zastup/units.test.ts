@@ -10,7 +10,7 @@ WorkingDirectory=%h/streak
 Environment=PORT=8101
 Environment=HOST=127.0.0.1
 Environment=DB=%h/streak/data/streak.sqlite
-Environment=ADMIN=hp:8102
+Environment=ADMIN=100.64.0.1:8102
 EnvironmentFile=%h/.config/streak.env
 ExecStart=%h/.local/bin/node src/server.ts
 MemoryMax=150M`;
