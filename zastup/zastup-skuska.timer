@@ -1,0 +1,8 @@
+[Unit]
+Description=Nočná skúška záložných webov na e540
+
+[Timer]
+OnCalendar=*-*-* 04:40
+
+[Install]
+WantedBy=timers.target

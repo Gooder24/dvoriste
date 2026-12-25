@@ -1,0 +1,9 @@
+[Unit]
+Description=Kópia webov a ich dát z hp na záložný e540
+
+[Service]
+Type=oneshot
+TimeoutStartSec=1000
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/zastup kopia

@@ -1,0 +1,9 @@
+[Unit]
+Description=Kópia webov a ich dát z hp na záložný e540
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target

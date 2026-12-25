@@ -1,0 +1,12 @@
+[Unit]
+Description=Záložný server za hp: keď Cloudflare stratí hp, weby prevezme e540 (Gooder24/dvoriste, zastup/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/lib/zastup/node /usr/local/lib/zastup/zastup.ts straz
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

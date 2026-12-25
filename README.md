@@ -7,6 +7,7 @@ pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu),
 a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
 - Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
+- Keď hp vypadne, weby na čítanie prevezme `e540`: `zastup/`.
 - Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
 - Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
 - Súbory: `zber/subory.ts` (Bun) na asuse päťkrát cez deň (časovač `subory.timer`) prejde cez ssh domovský priečinok

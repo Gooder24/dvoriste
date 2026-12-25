@@ -1,0 +1,9 @@
+[Unit]
+Description=Nočná skúška záložných webov na e540
+
+[Service]
+Type=oneshot
+TimeoutStartSec=300
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/zastup skuska
