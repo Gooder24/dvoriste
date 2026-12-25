@@ -24,7 +24,7 @@ bun install && bun run check   # typy
 ```
 
 Meno a heslo pre `/stroje` nastavíš z ktoréhokoľvek svojho stroja v tailnete na
-http://hp:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
+http://<Tailscale adresa hp>:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
 „Zmeniť heslo“ na `/stroje`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
 `data/login.json` a všetky prihlásenia sa odhlásia.
 

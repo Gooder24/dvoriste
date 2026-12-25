@@ -6,7 +6,7 @@ import { get } from "node:https";
 import { cleanProxy, type Proxy } from "./ai.ts";
 
 // Caddy on asus signs it with its own root (~/matrix-spike/web/pki/root.crt there), copied next to the service.
-const STATS = process.env.STATS_URL ?? "https://asus:8443/_automations/stats";
+const STATS = process.env.STATS_URL ?? "https://asus-vivobook-x1504v:8443/_automations/stats";  // the real address is set in the service unit on hp (Environment=), not in this public repo
 const CA = process.env.STATS_CA ? readFileSync(process.env.STATS_CA, "utf8") : undefined;
 
 export function getJson(url: string): Promise<unknown> {

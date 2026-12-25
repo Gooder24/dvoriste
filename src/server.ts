@@ -68,10 +68,10 @@ async function form(req: IncomingMessage) {
 const ipOf = (req: IncomingMessage) =>
   String(req.headers["cf-connecting-ip"] ?? String(req.headers["x-forwarded-for"] ?? "").split(",")[0] ?? "").trim() || (req.socket.remoteAddress ?? "");
 
-// A request from one of Karchi's machines over Tailscale straight to Apache on hp (http://hp:8088):
+// A request from one of Karchi's machines over Tailscale straight to Apache on hp (http://<hp Tailscale address>:8088):
 // it has no Cloudflare header, the last X-Forwarded-For entry, which Apache adds itself, is a tailnet address, and it
 // names hp's address as the host, so a page whose own domain was pointed at hp (DNS rebinding) is not let in.
-const TAILNET_HOST = process.env.TAILNET_HOST ?? "hp:8088";
+const TAILNET_HOST = process.env.TAILNET_HOST ?? "hp-620:8088";  // the real address is set in the service unit on hp (Environment=), not in this public repo
 function fromTailnet(req: IncomingMessage) {
   if (req.headers["cf-connecting-ip"] !== undefined) return false;
   if ((req.headers.host ?? "").toLowerCase() !== TAILNET_HOST) return false;

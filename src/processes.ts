@@ -3,7 +3,7 @@
 // Weft's "Automatizácie"). The collector refreshes it every five minutes, so one fetch a minute is plenty.
 import { getJson } from "./machines.ts";
 
-const DATA = process.env.PROCS_URL ?? "https://asus:8443/_automations/data";
+const DATA = process.env.PROCS_URL ?? "https://asus-vivobook-x1504v:8443/_automations/data";  // the real address is set in the service unit on hp (Environment=), not in this public repo
 
 const FIELDS = [
   "id", "kind", "name", "device", "status", "technical", "purpose", "schedule", "next_run", "last_run",

@@ -2,7 +2,7 @@
 // never leave asus; the fields are still picked one by one here, so nothing the collector adds later reaches the page.
 import { getJson } from "./machines.ts";
 
-const DATA = process.env.AI_URL ?? "https://asus:8443/_automations/ai";
+const DATA = process.env.AI_URL ?? "https://asus-vivobook-x1504v:8443/_automations/ai";  // the real address is set in the service unit on hp (Environment=), not in this public repo
 
 const STATES = ["ok", "limit", "chyba", "expirovaný", "vypnutý"] as const;
 export type Account = {
