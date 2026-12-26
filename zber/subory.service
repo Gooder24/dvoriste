@@ -4,7 +4,8 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-Environment=PATH=%h/.local/bin:%h/.local/share/vite-plus/bin:/usr/local/bin:/usr/bin:/bin
-WorkingDirectory=%h/projects/dvoriste
-ExecStart=%h/.local/share/vite-plus/bin/bun zber/subory.ts
-TimeoutStartSec=30min
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/dvoriste
+ExecStart=%h/.local/bin/node zber/subory.ts
+Nice=15
+TimeoutStartSec=60min

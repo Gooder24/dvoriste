@@ -1,4 +1,4 @@
-// Which files are on which machine, for /stroje: reads the list zber/subory.ts builds on asus and copies here
+// Which files are on which machine, for /stroje: reads the list zber/subory.ts builds on hp and copies here
 // (data/subory.sqlite). The file is replaced whole after each scan, so it is opened again when it changes.
 import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";

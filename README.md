@@ -10,10 +10,10 @@ a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na a
 - Keď hp vypadne, weby na čítanie prevezme `e540`: `zastup/`.
 - Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
 - Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
-- Súbory: `zber/subory.ts` (Bun) na asuse päťkrát cez deň (časovač `subory.timer`) prejde cez ssh domovský priečinok
-  asusu, dellu, e540, x270 a hp (na hp aj `/srv`) a pošle zoznam na hp do `~/dvoriste/data/subory.sqlite`; nočná
-  záloha ho vynecháva, ďalší zber ho spraví znova. Inštalácia na asuse:
-  `cp zber/subory.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now subory.timer`,
+- Súbory: `zber/subory.ts` na hp päťkrát cez deň (časovač `subory.timer`) prejde cez ssh po jednom domovský priečinok
+  asusu, dellu, e540, x270 a hp (na hp aj `/srv`) a zoznam dá do `~/dvoriste/data/subory.sqlite`; nočná
+  záloha ho vynecháva, ďalší zber ho spraví znova. Inštalácia na hp:
+  `cp ~/dvoriste/zber/subory.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now subory.timer`,
   hneď: `systemctl --user start subory`, vypnutie: `systemctl --user disable --now subory.timer`.
 - Spevník ostáva na tej istej adrese: Apache na hp (`/etc/apache2/sites-available/spevnik.conf`) posiela sem len
   `/`, `/static/…`, `/stroje…` a `/robots.txt`, všetko ostatné obslúži spevník sám (jeho začiatok je `/index.php`).

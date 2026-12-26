@@ -71,7 +71,7 @@ test("web backup after 36 hours, file scan after 48", () => {
   assert.deepEqual(said(run({ backup: 37 })), ["hp: nočná záloha webov neprišla"]);
   assert.deepEqual(said(run({ backup: null })), ["hp: nočná záloha webov chýba"]);
   assert.equal(run({ scans: 47 }).length, 0);
-  assert.deepEqual(said(run({ scans: 49 })), ["asus: zber súborov nebeží"]);
+  assert.deepEqual(said(run({ scans: 49 })), ["hp: zber súborov nebeží"]);
 });
 
 test("proxy that does not answer and accounts in trouble, errors before warnings", () => {
