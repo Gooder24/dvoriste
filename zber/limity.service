@@ -1,0 +1,11 @@
+[Unit]
+Description=Limity: what AI plans give for their price, the RSS feed https://dvoriste.xyz/static/limity.xml
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/dvoriste
+ExecStart=%h/.local/bin/node zber/limity.ts
+Nice=15
+TimeoutStartSec=5min

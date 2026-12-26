@@ -15,6 +15,9 @@ a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na a
   záloha ho vynecháva, ďalší zber ho spraví znova. Inštalácia na hp:
   `cp ~/dvoriste/zber/subory.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now subory.timer`,
   hneď: `systemctl --user start subory`, vypnutie: `systemctl --user disable --now subory.timer`.
+- Limity AI plánov: `zber/limity.ts` na hp raz denne (časovač `limity.timer`) prečíta ModelDial a BenchLM a do
+  `~/dvoriste/data/limity.xml` pridá položku, keď sa niečo zmenilo. Je na `/static/limity.xml`, číta ju Feed vo Wefte.
+  Inštalácia na hp rovnako ako `subory`: `cp ~/dvoriste/zber/limity.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now limity.timer`.
 - Spevník ostáva na tej istej adrese: Apache na hp (`/etc/apache2/sites-available/spevnik.conf`) posiela sem len
   `/`, `/static/…`, `/stroje…` a `/robots.txt`, všetko ostatné obslúži spevník sám (jeho začiatok je `/index.php`).
 

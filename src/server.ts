@@ -120,6 +120,11 @@ createServer(async (req, res) => {
 
     if (path === "/") return send(res, 200, HTML, home(measured(), repos()));
     if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
+    // The RSS feed zber/limity.ts writes once a day, which Weft's Feed reads.
+    if (path === "/static/limity.xml") {
+      const body = await readFile(join(dataDirOf(DB), "limity.xml")).catch(() => null);
+      return body ? send(res, 200, "application/rss+xml; charset=utf-8", body) : send(res, 404, "text/plain; charset=utf-8", "Nenájdené");
+    }
     if (path.startsWith("/static/") && /^[\w.-]+$/.test(path.slice(8))) {
       const name = path.slice(8);
       const body = await readFile(join(ROOT, "static", name)).catch(() => null);
