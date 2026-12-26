@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "bun build src/client/stroje.ts --minify --target=browser --outfile=dist/stroje.js",
+    "build": "bun build src/client/stroje.ts --minify --target=browser --outfile=dist/stroje.js && bun build src/server.ts --minify --target=node --outfile=dist/server.mjs",
     "start": "node src/server.ts",
     "check": "tsc --noEmit && tsc --noEmit -p zber && tsc --noEmit -p zastup",
     "test": "node --test src/*.test.ts zastup/*.test.ts && bun test --timeout 60000 zber"

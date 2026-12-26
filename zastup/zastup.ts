@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { foldersOf, parseUnit, SHIFT, type Web } from "./units.ts";
+import { assertUniquePorts, foldersOf, parseUnit, SHIFT, type Web } from "./units.ts";
 
 const HP = "hp-620@hp-620"; // Tailscale name, so no address is written in this public repo
 const LIB = "/usr/local/lib/zastup";
@@ -17,7 +17,9 @@ const COPY = `${ROOT}/kopia`; // what came from hp, never run from
 const RUN = `${ROOT}/beh`; // thrown away after each run
 const ACTIVE = "/run/zastup.aktivny";
 const SONGBOOK = 8088; // Apache with PHP and MariaDB; every other website is a user unit on hp
-const START: Record<number, string> = { [SONGBOOK]: "/index.php" }; // where a website does not start at /
+const START: Record<number, string> = { [SONGBOOK]: "/index.php", 8090: "/chords", 8095: "/lyrics", 8103: "/chords" }; // where a website serves 200 directly
+const EXPECT: Record<number, RegExp> = { 8090: /<title>[^<]*Partsheet/, 8095: /<title>[^<]*Dvorište/, 8103: /<title>[^<]*General/ };
+const REQUIRED_PORTS = [8090, 8095, 8103, 8096, 8099, 8100, 8101];
 const PROBES = ["https://partsheet.dvoriste.xyz/", "https://parodie.dvoriste.xyz/"];
 const SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new",
   "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3"]; // a copy must not hang, and hold the lock, when hp disappears;
@@ -30,10 +32,12 @@ const pull = (from: string, to: string, ...options: string[]) =>
 
 function webs(): Web[] {
   const paths = { home: `${RUN}/home`, srv: `${RUN}/srv`, node: NODE };
-  return readdirSync(`${COPY}/units`)
+  const list = readdirSync(`${COPY}/units`)
     .filter((f) => f.endsWith(".service"))
     .map((f) => parseUnit(f.slice(0, -8), readFileSync(`${COPY}/units/${f}`, "utf8"), paths))
     .filter((w) => w !== null);
+  assertUniquePorts(list);
+  return list;
 }
 
 function copy() {
@@ -134,26 +138,42 @@ async function start() {
     console.error(`${w.name}: ${(e as Error).message}`); // the other websites go on
   }
   // 8017 is eSYST social: it is not copied, the front says so instead of a Cloudflare error.
-  unit("front", [...CAGE, ...OFFLINE], [NODE, `${LIB}/front.ts`, ...[SONGBOOK, 8017, ...list.map((w) => w.port)].map(String)]);
+  unit("front", [...CAGE, ...OFFLINE], [NODE, `${LIB}/front.ts`, ...[SONGBOOK, 8017, ...list.flatMap((w) => w.ports)].map(String)]);
   return list;
 }
 
 async function ask(port: number) {
+  const path = START[port] ?? "/";
+  const need200 = port in START;
+  const expect = EXPECT[port];
   for (let i = 0; i < 40; i++) {
-    const code = await fetch(`http://127.0.0.1:${port}${START[port] ?? "/"}`, {
+    const code = await fetch(`http://127.0.0.1:${port}${path}`, {
       redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { "x-forwarded-proto": "https" },
-    }).then(async (r) => (await r.body?.cancel(), r.status), () => 0);
-    if (code && code < 400) return code;
+    })
+      .then(async (r) => {
+        if (need200 && r.status !== 200) { await r.body?.cancel(); return 0; }
+        if (expect) {
+          const text = await r.text();
+          return expect.test(text) ? r.status : 0;
+        }
+        await r.body?.cancel();
+        return r.status;
+      })
+      .catch(() => 0);
+    if (need200 ? code === 200 : code && code < 400) return code;
     await sleep(500);
   }
   return 0;
 }
 
 async function check(list: Web[]) {
-  const all = [{ name: "spevnik", port: SONGBOOK }, ...list];
+  const all = [{ name: "spevnik", port: SONGBOOK }, ...list.flatMap((w) => w.ports.map((port) => ({ name: w.name, port })))];
+  const seen = new Set(all.map((w) => w.port));
+  const missing = REQUIRED_PORTS.filter((p) => !seen.has(p));
+  for (const p of missing) console.log(`CHÝBA port ${p}`);
   const codes = await Promise.all(all.map((w) => ask(w.port)));
   all.forEach((w, i) => console.log(`${codes[i] ? "ok" : "NEJDE"} ${w.name} ${w.port} ${codes[i]}`));
-  return codes.filter((c) => !c).length;
+  return missing.length + codes.filter((c) => !c).length;
 }
 
 async function takeOver() {
@@ -209,6 +229,7 @@ else if (command === "skuska") {
   if (existsSync(ACTIVE)) process.exit(0);
   const old = Date.now() - statSync(`${COPY}/hotova`).mtimeMs;
   const bad = await start().then(check).finally(stop);
+  console.log(`skúška hotová, nejde: ${bad}`);
   if (old > 6 * 3_600_000) console.error("kópia z hp je staršia než 6 hodín");
   process.exitCode = bad || old > 6 * 3_600_000 ? 1 : 0;
 } else {

@@ -1,5 +1,7 @@
 // Karchi's websites and their uptime: one check per site every minute, kept 90 days in SQLite.
 import { mkdirSync } from "node:fs";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -29,7 +31,7 @@ const KEEP_DAYS = 90;
 export function openDb(path: string) {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec("PRAGMA journal_mode = WAL");
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA cache_size = -1000; PRAGMA journal_size_limit = 1048576");
   db.exec("CREATE TABLE IF NOT EXISTS checks (site TEXT NOT NULL, ts INTEGER NOT NULL, ok INTEGER NOT NULL, ms INTEGER, code INTEGER)");
   db.exec("CREATE INDEX IF NOT EXISTS checks_site_ts ON checks (site, ts)");
   return db;
@@ -37,25 +39,54 @@ export function openDb(path: string) {
 
 // Up = the site answered with a page or a redirect. A redirect counts: Rerun answers with the Cloudflare
 // Access login, which is what a visitor gets too. A 404 or any error is down.
-async function probe(url: string) {
+// Uses node:http/https instead of fetch() so undici (~8 MB) is never loaded.
+function probe(url: string): Promise<{ ok: boolean; code: number; ms: number | null }> {
   const t0 = performance.now();
-  try {
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "dvoriste-uptime" } });
-    await res.body?.cancel();
-    return { ok: res.status < 400, code: res.status, ms: Math.round(performance.now() - t0) };
-  } catch {
-    return { ok: false, code: 0, ms: null };
-  }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (r: { ok: boolean; code: number; ms: number | null }) => {
+      if (done) return;
+      done = true;
+      resolve(r);
+    };
+    try {
+      const u = new URL(url);
+      const req = (u.protocol === "http:" ? httpRequest : httpsRequest)(
+        u,
+        { method: "GET", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "dvoriste-uptime", "accept-encoding": "identity", connection: "close" } },
+        (res) => {
+          const code = res.statusCode ?? 0;
+          res.destroy();
+          finish({ ok: code > 0 && code < 400, code, ms: Math.round(performance.now() - t0) });
+        },
+      );
+      req.on("error", () => finish({ ok: false, code: 0, ms: null }));
+      req.end();
+    } catch {
+      finish({ ok: false, code: 0, ms: null });
+    }
+  });
 }
 
 export async function checkAll(db: DatabaseSync) {
-  const ts = Math.floor(Date.now() / 1000);
-  const results = await Promise.all(SITES.map(async (s) => ({ site: s.id, ...(await probe(s.url)) })));
+  // 4 concurrent probes instead of 13 at once keeps peak TLS buffers low on hp's 1.9 GB RAM.
+  const results: { site: SiteId; ts: number; ok: boolean; code: number; ms: number | null }[] = new Array(SITES.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < SITES.length) {
+      const i = next++;
+      const s = SITES[i]!;
+      const r = await probe(s.url);
+      results[i] = { site: s.id, ts: Math.floor(Date.now() / 1000), ...r };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, SITES.length) }, worker));
+  const nowTs = Math.floor(Date.now() / 1000);
   const insert = db.prepare("INSERT INTO checks (site, ts, ok, ms, code) VALUES (?, ?, ?, ?, ?)");
   db.exec("BEGIN");
   try {
-    for (const r of results) insert.run(r.site, ts, r.ok ? 1 : 0, r.ms, r.code);
-    db.prepare("DELETE FROM checks WHERE ts < ?").run(ts - KEEP_DAYS * DAY);
+    for (const r of results) insert.run(r.site, r.ts, r.ok ? 1 : 0, r.ms, r.code);
+    db.prepare("DELETE FROM checks WHERE ts < ?").run(nowTs - KEEP_DAYS * DAY);
     db.exec("COMMIT");
   } catch (e) {
     db.exec("ROLLBACK");

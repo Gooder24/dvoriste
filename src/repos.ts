@@ -1,6 +1,8 @@
 // Karchi's public repositories from GitHub for the home page: fetched at start and then every hour, kept in
 // data/repos.json so a restart without GitHub still shows them. Forks, archived repos and the profile README are left out.
 import { readFileSync, writeFileSync } from "node:fs";
+import { get as httpGet } from "node:http";
+import { get as httpsGet } from "node:https";
 import { join } from "node:path";
 
 export type Repo = { name: string; about: string; lang: string | null; stars: number; pushed: string; site: string | null };
@@ -44,14 +46,72 @@ export function makeRepos(dataDir: string) {
     if (Array.isArray(saved)) repos = saved.filter(ok) as Repo[];
   } catch {}
 
+  const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
+  function fetchJson(url: string, redirects = 3, signal?: AbortSignal): Promise<unknown> {
+    const sig = signal ?? AbortSignal.timeout(15_000);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const ok = (v: unknown) => {
+        if (settled) return;
+        settled = true;
+        resolve(v);
+      };
+      const fail = (e: unknown) => {
+        if (settled) return;
+        settled = true;
+        reject(e);
+      };
+      let u: URL;
+      try {
+        u = new URL(url);
+      } catch (e) {
+        return fail(e);
+      }
+      const req = (u.protocol === "http:" ? httpGet : httpsGet)(
+        u,
+        {
+          signal: sig,
+          headers: { accept: "application/vnd.github+json", "accept-encoding": "identity", "user-agent": "dvoriste.xyz", connection: "close" },
+        },
+        (res) => {
+          const code = res.statusCode ?? 0;
+          if (REDIRECTS.has(code) && res.headers.location && redirects > 0) {
+            res.resume();
+            let next: string;
+            try {
+              next = new URL(res.headers.location, u).href;
+            } catch (e) {
+              return fail(e);
+            }
+            fetchJson(next, redirects - 1, sig).then(ok, fail);
+            return;
+          }
+          let body = "";
+          res.setEncoding("utf8");
+          res.on("data", (c: string) => (body += c));
+          res.on("error", fail);
+          res.on("aborted", () => fail(new Error("GitHub response aborted")));
+          res.on("close", () => {
+            if (!res.complete) fail(new Error("GitHub response truncated"));
+          });
+          res.on("end", () => {
+            if (code < 200 || code >= 300) return fail(new Error(`GitHub ${code}`));
+            try {
+              ok(JSON.parse(body));
+            } catch (e) {
+              fail(e);
+            }
+          });
+        },
+      );
+      req.on("error", fail);
+    });
+  }
+
   async function refresh() {
     try {
-      const res = await fetch("https://api.github.com/users/Gooder24/repos?per_page=100&type=owner&sort=pushed", {
-        headers: { accept: "application/vnd.github+json", "user-agent": "dvoriste.xyz" },
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!res.ok) throw new Error(`GitHub ${res.status}`);
-      const list = (await res.json()) as GhRepo[];
+      const list = (await fetchJson("https://api.github.com/users/Gooder24/repos?per_page=100&type=owner&sort=pushed")) as GhRepo[];
       const next = list
         .filter((r) => !r.fork && !r.archived && !r.private && !HIDDEN.has(r.name))
         .map((r) => ({

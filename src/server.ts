@@ -35,16 +35,34 @@ const measure = () => ({ up: uptime(db), first: firstChecks(db), from: windowSta
 let snapshot = measure();
 const measured = () => snapshot;
 
+// Cache the rendered home page until snapshot, repos, or the Bratislava calendar day (used by ago()) changes.
+let homeCache: { snapshot: typeof snapshot; repos: ReturnType<typeof repos>; day: string; html: Buffer } | null = null;
+function cachedHome() {
+  const r = repos();
+  const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Bratislava" });
+  if (!homeCache || homeCache.snapshot !== snapshot || homeCache.repos !== r || homeCache.day !== day) {
+    homeCache = { snapshot, repos: r, day, html: Buffer.from(home(snapshot, r)) };
+  }
+  return homeCache.html;
+}
+
+let checking = false;
 async function check() {
+  if (checking) return;
+  checking = true;
+  const started = Date.now();
   try {
     await checkAll(db);
     snapshot = measure();
   } catch (e) {
     console.error("uptime check failed", e);
+  } finally {
+    checking = false;
+    // Keep a 1-minute cadence from the start of each run without overlapping.
+    setTimeout(check, Math.max(1000, 60_000 - (Date.now() - started))).unref();
   }
 }
 void check();
-setInterval(check, 60_000);
 
 function send(res: ServerResponse, status: number, type: string, body: string | Buffer, headers: Record<string, string> = {}) {
   res.writeHead(status, { "content-type": type, "cache-control": "no-cache", ...headers });
@@ -118,7 +136,7 @@ createServer(async (req, res) => {
     if (req.method === "POST" && crossSite(req)) return send(res, 403, "text/plain; charset=utf-8", "Formulár z inej stránky.", PRIVATE);
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
-    if (path === "/") return send(res, 200, HTML, home(measured(), repos()));
+    if (path === "/") return send(res, 200, HTML, cachedHome());
     if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
     // The RSS feed zber/limity.ts writes once a day, which Weft's Feed reads.
     if (path === "/static/limity.xml") {

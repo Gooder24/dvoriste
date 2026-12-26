@@ -10,14 +10,34 @@ export type FileHit = { machine: string; dir: string; name: string; size: number
 export function makeFiles(path: string) {
   let db: DatabaseSync | null = null;
   let seen = 0;
+  let idle: ReturnType<typeof setTimeout> | null = null;
+  const close = () => {
+    if (idle) {
+      clearTimeout(idle);
+      idle = null;
+    }
+    db?.close();
+    db = null;
+  };
   const open = () => {
     const m = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
     if (m === undefined) throw new Error("Zoznam súborov ešte nie je, prvý príde z asusu.");
     if (!db || m !== seen) {
-      db?.close();
-      db = new DatabaseSync(path, { readOnly: true });
+      close();
+      const next = new DatabaseSync(path, { readOnly: true });
+      try {
+        next.exec("PRAGMA cache_size = -500");
+      } catch (e) {
+        next.close();
+        throw e;
+      }
+      db = next;
       seen = m;
     }
+    // Release subory.sqlite page cache when /stroje is idle; unref() so tests exit immediately.
+    if (idle) clearTimeout(idle);
+    idle = setTimeout(close, 120_000);
+    idle.unref();
     return db;
   };
   const DIR = "path, name, size, files, mtime";
