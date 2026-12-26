@@ -17,7 +17,7 @@ const COPY = `${ROOT}/kopia`; // what came from hp, never run from
 const RUN = `${ROOT}/beh`; // thrown away after each run
 const ACTIVE = "/run/zastup.aktivny";
 const SONGBOOK = 8088; // Apache with PHP and MariaDB; every other website is a user unit on hp
-const START: Record<number, string> = { [SONGBOOK]: "/index.php", 8097: "/typegg/" }; // where a website does not start at /
+const START: Record<number, string> = { [SONGBOOK]: "/index.php" }; // where a website does not start at /
 const PROBES = ["https://partsheet.dvoriste.xyz/", "https://parodie.dvoriste.xyz/"];
 const SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new",
   "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3"]; // a copy must not hang, and hold the lock, when hp disappears;

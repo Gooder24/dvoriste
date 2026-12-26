@@ -10,7 +10,6 @@ export const SITES = [
   { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", open: true },
   { id: "general", name: "General", url: "https://general.dvoriste.xyz/", about: "bežné piesne: slovenské, české, anglické, ľudovky", open: true },
   { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", open: true },
-  { id: "typegg", name: "Rebríček TypeGG", url: "https://dvoriste.xyz/typegg/", about: "školský rebríček v písaní na klávesnici", open: true },
   { id: "typegg-skoly", name: "TypeGG pre školy", url: "https://typegg.dvoriste.xyz/", about: "ukážka: cvičenia z učebnice písania v štýle TypeGG", open: true },
   { id: "oata", name: "OATA písanie", url: "https://oata.dvoriste.xyz/", about: "ukážka pre učiteľky OATA: cvičenia z ADK, účet žiačky a učiteľky", open: true },
   { id: "langwhy", name: "langwhy", url: "https://langwhy.dev/", about: "prečo existuje každý programovací jazyk", open: true },

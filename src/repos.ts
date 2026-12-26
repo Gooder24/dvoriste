@@ -15,7 +15,6 @@ const ABOUT: Record<string, string> = {
   "matrix-gmail": "Gmail vo Wefte: posielanie, jednorazové kódy, import celej pošty",
   "matrix-edupage": "most medzi Matrixom a EduPage",
   "matrix-matrix": "most na môj účet na inom Matrix serveri",
-  "matrix-teams": "most medzi Matrixom a Microsoft Teams",
   napady: "nápady na projekty aj s prieskumom, voľne na prevzatie",
   wristlogic: "spánok a HRV z hodiniek Garmin, len lokálne",
   "kalendarix-edupage": "rozvrh z EduPage v Kalendarixe: synchronizácia, JSON API a ICS",
