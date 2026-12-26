@@ -2,14 +2,18 @@
 # Beží na e540 ako root, spúšťa ho nasad.sh.
 set -euo pipefail
 cd "$1"
-if ! dpkg -s cloudflared libapache2-mod-php8.4 mariadb-server >/dev/null 2>&1; then
+# PHP v tej verzii, ktorú má systém: Debian 13 má 8.4, Ubuntu 26.04 (T3 OS) 8.5.
+php() { apt-cache depends php | sed -n "s/^ *Depends: php\([0-9.]*\)$/\1/p"; }
+v=$(php)
+[ -n "$v" ] || { apt-get update -q; v=$(php); }
+if ! dpkg -s cloudflared "libapache2-mod-php$v" mariadb-server >/dev/null 2>&1; then
   curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
   echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" > /etc/apt/sources.list.d/cloudflared.list
   # Zamaskované počas inštalácie, aby Apache nezačal počúvať na porte 80 celej siete.
   systemctl mask apache2 mariadb
   apt-get update -q
-  DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends cloudflared apache2 libapache2-mod-php8.4 mariadb-server \
-    php8.4-curl php8.4-gd php8.4-mbstring php8.4-mysql php8.4-xml rsync
+  DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends cloudflared apache2 "libapache2-mod-php$v" mariadb-server \
+    "php$v"-{curl,gd,mbstring,mysql,xml} rsync
   systemctl unmask apache2 mariadb
 fi
 systemctl disable -q apache2 mariadb
@@ -23,7 +27,7 @@ install -m 755 "$(readlink -f /home/thinkpad-e540/.local/bin/node)" /usr/local/l
 printf '#!/bin/sh\nexec flock /run/zastup.lock /usr/local/lib/zastup/node /usr/local/lib/zastup/zastup.ts "$@"\n' > /usr/local/sbin/zastup
 chmod 755 /usr/local/sbin/zastup
 printf 'Listen 127.0.0.1:18088\n' > /etc/apache2/ports.conf
-printf 'upload_max_filesize = 32M\npost_max_size = 32M\nsession.upload_progress.enabled = 0\n' > /etc/php/8.4/apache2/conf.d/90-spevnik.ini
+printf 'upload_max_filesize = 32M\npost_max_size = 32M\nsession.upload_progress.enabled = 0\n' > "/etc/php/$v/apache2/conf.d/90-spevnik.ini"
 [ -e /etc/apache2/sites-available/zastup.conf ] || : > /etc/apache2/sites-available/zastup.conf
 a2enmod -q rewrite proxy proxy_http
 a2dissite -q 000-default
