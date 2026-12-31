@@ -1,0 +1,21 @@
+{
+ "system": "Údaje prečítané priamo zo stroja, 30. decembra 2026.",
+ "disk": "Meranie zdravia disku, 30. decembra 2026.",
+ "panel": "Typ prečítaný z displeja, 30. decembra 2026.",
+ "t3": "Databáza T3 na danom stroji, október až 30. december 2026.",
+ "vlakna": "Karchiho vlákna v T3 o oprave stroja, december 2026.",
+ "spravy": "Karchiho správy, 2026.",
+ "maily": "Karchiho maily, 2025 a 2026.",
+ "vinted": "Účtenka a maily z Vinted, september 2026.",
+ "aliexpress": "Maily z AliExpressu, november 2026.",
+ "bazos": "Mailová dohoda s predajcom z Bazoša, december 2026.",
+ "lenovo": "Technický list Lenovo (PSREF).",
+ "asus": "Stránky podpory ASUS.",
+ "dell": "Príručka Dell k modelu Latitude E5440.",
+ "hp": "Produktový list HP 620 a fórum podpory HP.",
+ "majitelia": "Skúsenosti majiteľov rovnakých modelov na webe. Na tomto stroji neoverené.",
+ "testy": "Test rýchlosti strojov, 27. decembra 2026.",
+ "prehlad": "Prehľad dvora, meranie za 24 hodín do 30. decembra 2026.",
+ "weby": "Kontroly dostupnosti webov každú minútu a záznamy servera, december 2026.",
+ "poznamky": "Karchiho poznámky o strojoch, december 2026."
+}

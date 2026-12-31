@@ -158,9 +158,9 @@ ${siteRows(m, true)}
 }
 
 export function stroje(m: Measured, user: string) {
-  return `${head("Stroje – Karchi")}
+  return `${head("Procesy – Karchi")}
 <header class="top">
-  <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
+  <h1><a href="/stroje" class="home">Stroje</a> / Procesy</h1>
   <p class="bio" id="stamp">Načítavam zaťaženie…</p>
   <nav class="links" aria-label="Odkazy">
     <span class="who">${esc(user)}</span>
@@ -221,11 +221,11 @@ ${siteRows(m, false)}
 </html>`;
 }
 
-// The /stroje login form; `error` is shown above it after a failed try.
+// The login form of /stroje/zive; `error` is shown above it after a failed try.
 export function prihlasenie(error = "") {
   return `${head("Prihlásenie – Karchi")}
 <header class="top">
-  <h1><a href="/" class="home">Karchi</a> / Stroje</h1>
+  <h1><a href="/stroje" class="home">Stroje</a> / Procesy</h1>
   <p class="bio">Zaťaženie, procesy a súbory strojov vidí len Karchi.</p>
 </header>
 <main>
@@ -246,7 +246,7 @@ export function prihlasenie(error = "") {
 // from the tailnet it is not asked (first setup, forgotten password).
 export function heslo({ name, needOld, error = "", done = false }: { name: string; needOld: boolean; error?: string; done?: boolean }) {
   const body = done
-    ? `<p class="bio">Uložené. Prihlás sa na <a href="https://dvoriste.xyz/stroje">dvoriste.xyz/stroje</a> menom ${esc(name)}.</p>`
+    ? `<p class="bio">Uložené. Prihlás sa na <a href="https://dvoriste.xyz/stroje/zive">dvoriste.xyz/stroje/zive</a> menom ${esc(name)}.</p>`
     : `<form class="login" method="post" action="/stroje/heslo">
     ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
     <label for="meno">Meno</label>
@@ -262,7 +262,7 @@ export function heslo({ name, needOld, error = "", done = false }: { name: strin
   return `${head("Heslo – Karchi")}
 <header class="top">
   <h1><a href="/" class="home">Karchi</a> / Heslo</h1>
-  <p class="bio">${needOld ? "Nové meno a heslo na stránku Stroje. Všade inde ťa to odhlási." : "Nastavenie z tvojho stroja cez Tailscale, staré heslo netreba. Všade ťa to odhlási."}</p>
+  <p class="bio">${needOld ? "Nové meno a heslo na stránku Procesy. Všade inde ťa to odhlási." : "Nastavenie z tvojho stroja cez Tailscale, staré heslo netreba. Všade ťa to odhlási."}</p>
 </header>
 <main>
   ${body}

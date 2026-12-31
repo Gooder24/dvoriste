@@ -1,0 +1,168 @@
+{
+ "hlavna": [
+  "Študent Karchi má päť notebookov. So sebou nosí iba [[x270]]. Náročnejšiu prácu z neho posiela na [[asus]], svoj hlavný server. Tam beží aj jeho aplikácia na správy Weft a firemný systém SPOTREX.{system}{poznamky}",
+  "V programe T3 Code pracujú pre Karchiho agenti s umelou inteligenciou. Najviac ich beží na asuse, pracujú však aj na x270 a na strojoch [[dell]] a [[e540]]. Na notebooku dell vzniká spevník. Karchiho weby bežia na [[hp]] a pri jeho výpadku ich preberá e540.{poznamky}{t3}"
+ ],
+ "clanky": {
+  "x270": {
+   "nazov": "ThinkPad X270",
+   "uvod": [
+    "**x270** je jediný notebook, ktorý Karchi nosí so sebou. Je to Lenovo ThinkPad X270 s 12,5-palcovou obrazovkou. Beží na ňom KarchiOS, vlastný systém, ktorý Karchi postavil na Archi.{system}",
+    "Aj na tomto notebooku pracujú pre Karchiho agenti s umelou inteligenciou. Keďže procesor má iba dve jadrá, náročnejšie úlohy Karchi posiela na svoj hlavný server [[asus]].{t3}{system}{poznamky}"
+   ],
+   "casti": [
+    {
+     "nadpis": "História",
+     "odseky": [
+      "Karchi kúpil notebook 16. septembra 2026 na Vinted od predajcu z Poľska. Ten ho v inzeráte ponúkal ako firemný notebook s ukrajinskou klávesnicou. Karchi ho prevzal 28. septembra 2026.{vinted}",
+      "Arch naň nainštaloval 4. októbra 2026.{system} Už 14. októbra 2026 si v správe pochvaľoval, ako dobre je notebook spracovaný.{spravy}",
+      "Nové batérie KingSener prišli 9. novembra 2026. Vnútorná má kapacitu 24 Wh a za sebou 9 nabíjacích cyklov. Zadná má kapacitu 72 Wh a absolvovala už 41 cyklov. Obe stále hlásia plnú kapacitu.{aliexpress}{system}"
+     ]
+    },
+    {
+     "nadpis": "Výkon",
+     "odseky": [
+      "Od 12. októbra 2026 poslal Karchi cez program T3 Code na tomto notebooku 1 054 správ. Agenti pracovali v 63 z 80 dní a v 196 vláknach dokončili 1 094 odpovedí. Spolu odpracovali 99 hodín. Najdlhší súvislý beh trval 10,1 hodiny. Najviac agentov naraz pracovalo 26. decembra 2026 o 0:57, keď ich bežalo 5.{t3}",
+      "Disk slúžil už predtým, ako Karchi notebook kúpil. Zaznamenal 4 891 zapnutí a 260 vypnutí bez riadneho ukončenia práce. Hoci sa naň zapísalo 52,5 TB dát, nehlási žiadnu chybu v uložených dátach. Hlási opotrebovanie 16 % a je zaplnený na 71 %.{disk}"
+     ]
+    },
+    {
+     "nadpis": "Poruchy a vylepšenia",
+     "odseky": [
+      "Notebook prvý raz náhle zhasol 17. decembra 2026, keď zadná batéria stratila kontakt. Pri kontrole 20. decembra 2026 bol odpojený jeden z dvoch káblov klávesnice a tlačidlá nad dotykovou plochou nefungovali. Nie je známe, či už fungujú.{vlakna}",
+      "V decembri 2026 pribudol modem Fibocom L831-EAU z Bazoša na pripojenie k mobilnej sieti. Funguje, ale nerozpoznáva kartu SIM. Pri kontrole 20. decembra 2026 sa ukázalo, že kontakt C1 v čítačke je ohnutý.{bazos}{vlakna}",
+      "Procesor i5-7300U je prispájkovaný k doske, takže sa nedá vymeniť. Aj výkonnejší i7-7600U, s ktorým sa tento model predával, mal iba dve jadrá.{system}{lenovo} Jediné miesto na pamäť už zaberá modul s kapacitou 16 GB. Toľko zaručuje aj Lenovo. Iným majiteľom funguje aj 32 GB, no na tomto notebooku sa to zatiaľ neskúšalo.{system}{lenovo}{majitelia}",
+      "Matný displej s rozlíšením 1 366 × 768 bodov pochádza z 38. týždňa roku 2012. Dvaja majitelia modelov X270 a X260 ho úspešne vymenili za panel LP125WF2-SPB2 s rozlíšením Full HD. Na Karchiho notebooku táto výmena zatiaľ nie je overená.{panel}{majitelia}"
+     ]
+    }
+   ]
+  },
+  "asus": {
+   "nazov": "ASUS Vivobook 15",
+   "uvod": [
+    "**asus** je notebook ASUS Vivobook 15, ktorý Karchimu slúži ako hlavný server. Karchi na ňom zostavuje náročnejšie programy a práve tu preňho pracuje najviac agentov s umelou inteligenciou. Na serveri beží aj Weft, jeho aplikácia na správy, a SPOTREX, systém firmy, pre ktorú pracuje.{poznamky} K sieti sa pripája cez Wi-Fi, pretože nemá prípojku na sieťový kábel.{system}"
+   ],
+   "casti": [
+    {
+     "nadpis": "História",
+     "odseky": [
+      "Najstaršia zmienka o notebooku pochádza z 2. septembra 2025. Kedy, kde a ako ho Karchi kúpil, sa z jeho pošty nepodarilo zistiť.{maily}",
+      "Až do jesene 2026 to bol notebook, ktorý Karchi používal každý deň. V správe zo 14. októbra 2026 o ňom napísal, že sa „ohýbal v každej plastovej časti“. Odvtedy mu slúži ako server.{spravy}",
+      "Pôvodne na ňom bežal Windows, po ňom Omarchy. Neskôr Karchi používal vlastný systém KarchiOS bez obrazovky. Od 29. decembra 2026 je na notebooku T3 OS, systém postavený na Ubuntu 26.04.{system}{spravy}"
+     ]
+    },
+    {
+     "nadpis": "Výkon",
+     "odseky": [
+      "Od 11. októbra 2026 dokončili agenti v programe T3 Code na tomto stroji 5 226 odpovedí. Je to viac ako na strojoch [[dell]], [[e540]] a [[x270]] spolu. Prácou v 582 vláknach strávili 401 hodín. Najdlhší súvislý beh trval 17,2 hodiny.{t3}",
+      "Denný rekord pripadol na 18. novembra 2026, keď agenti dokončili 655 odpovedí. Najviac ich naraz pracovalo 20. novembra 2026 o 0:43. Vtedy ich bolo 26.{t3}",
+      "Procesor má 10 jadier, no pri veľkom zaťažení ostáva málo voľnej operačnej pamäte. V špičke sa využíva 14 z dostupných 15,6 GB.{system}{prehlad}",
+      "Pri skúške 27. decembra 2026 trvala kontrola dátových typov v projekte 3,7 sekundy. Program napísaný v jazyku Rust sa podarilo zostaviť za 7,3 sekundy. V čase skúšky ešte neplatilo obmedzenie výkonu na 15 W.{testy}"
+     ]
+    },
+    {
+     "nadpis": "Poruchy a vylepšenia",
+     "odseky": [
+      "Notebook 29. decembra 2026 o 15:17 náhle zhasol. Odvtedy základná doska nerozpoznáva batériu. Napájanie zabezpečuje iba nabíjačka, takže pri každom výpadku elektriny sa server vypne.{vlakna}{system} Aby bez batérie pracoval stabilne, od 30. decembra 2026 má výkon obmedzený na 15 W.{vlakna}",
+      "Procesor je prispájkovaný k doske, časť pamäte sa však dá vymeniť. Z celkových 16 GB je polovica priamo na doske a druhú polovicu tvorí modul v jedinej zásuvke. Po jeho výmene za modul s kapacitou 16 GB by mal notebook 24 GB pamäte. Údaje výrobcu sa podľa krajiny líšia. ASUS uvádza ako maximum 16, 24 aj 32 GB.{system}{asus}",
+      "Na vnútorný disk sa už zapísalo 39,7 TB dát. Hlási opotrebovanie 9 % a žiadne chyby. Ďalší disk s kapacitou 320 GB je pripojený cez USB.{disk}"
+     ]
+    }
+   ]
+  },
+  "dell": {
+   "nazov": "Dell Latitude E5440",
+   "uvod": [
+    "**dell** je notebook Dell Latitude E5440, z ktorého si Karchi urobil svoj prvý server pre umelú inteligenciu. Dnes na ňom beží T3 Code, program, v ktorom pre Karchiho pracujú agenti. Na tomto notebooku sa vyvíja aj spevník.{spravy}{poznamky}"
+   ],
+   "casti": [
+    {
+     "nadpis": "História",
+     "odseky": [
+      "Karchi dostal notebook od známych. Podarilo sa mu ho sprevádzkovať 2. apríla 2026. Stačilo odpojiť batériu a pripojiť správny disk.{spravy}",
+      "Ešte v apríli 2026 začal notebook slúžiť ako server. Bežal na ňom operačný systém Debian, ktorý Karchi používal bez obrazovky. Už vtedy na ňom pre Karchiho pracoval agent s menom Hermes.{spravy}",
+      "Prvé záznamy o práci v programe T3 Code na tomto notebooku sú z 11. októbra 2026.{t3} Od 26. decembra 2026 na ňom beží aj operačný systém T3 OS, ktorý je postavený na Ubuntu 26.04.{system}"
+     ]
+    },
+    {
+     "nadpis": "Výkon",
+     "odseky": [
+      "Hoci má procesor iba dve jadrá, na notebooku pracovalo naraz až 10 agentov. Toľko ich pracovalo 20. novembra aj 24. decembra 2026.{system}{t3}",
+      "Na Štedrý deň dokončili 182 odpovedí, čo je denný rekord tohto notebooku. Od začiatku záznamov strávili agenti prácou na tomto stroji spolu 191 hodín a v 212 vláknach dokončili 1 791 odpovedí.{t3}",
+      "Pri malých zápisoch do databázy bol dell rýchlejší ako Karchiho hlavný server [[asus]]. Pri skúške 27. decembra 2026 trval takýto zápis na notebooku dell 3,1 milisekundy, kým na asuse 8,2 milisekundy.{testy}"
+     ]
+    },
+    {
+     "nadpis": "Poruchy a vylepšenia",
+     "odseky": [
+      "Odpojenie batérie v apríli pomohlo notebook znova spustiť. Dnes je batéria vybratá.{spravy}{system} Na disku s kapacitou 120 GB je obsadených 73 % miesta.{disk}",
+      "Procesor Intel i5-4300U je prispájkovaný priamo k základnej doske. Na rozšírenie operačnej pamäte je však v notebooku ešte jedno voľné miesto.{system}",
+      "V súčasnosti má dell iba 4 GB operačnej pamäte. Karchi môže pridať druhý modul typu DDR3L a pôvodný pritom ponechať v notebooku. Podľa výrobcu sa dá pamäť rozšíriť celkovo na 16 GB. Pridanie druhého modulu do tohto notebooku je najlacnejšie zo všetkých opísaných vylepšení Karchiho počítačov.{system}{dell}"
+     ]
+    }
+   ]
+  },
+  "e540": {
+   "nazov": "ThinkPad Edge E540",
+   "uvod": [
+    "**e540** je Lenovo ThinkPad Edge E540, na ktorom Karchi uchováva zálohy svojich webov aj aplikácie na správy Weft. Keď vypadne [[hp]], ktorý sa bežne stará o chod webov, jeho úlohu prevezme e540. Popri tom na notebooku pracujú aj agenti s umelou inteligenciou.{poznamky}",
+    "Notebook má dotykovú obrazovku a dokáže čítať aj disky DVD. Karchi ho používa bez batérie.{panel}{system}"
+   ],
+   "casti": [
+    {
+     "nadpis": "História",
+     "odseky": [
+      "Ako sa notebook ku Karchimu dostal, nie je zaznamenané.",
+      "Práca agentov v programe T3 Code je na tomto stroji zaznamenaná od 12. októbra 2026.{t3} Náhradným serverom pre Karchiho weby sa stal 25. decembra 2026.{poznamky}",
+      "Hneď na druhý deň, 26. decembra 2026, dostal notebook nový operačný systém T3 OS postavený na Ubuntu 26.04. Na disku zostal popri ňom aj Windows, pre ktorý je vyhradených 36 GB. Od preinštalovania ho nikto neskúšal spustiť, takže nie je známe, či funguje.{system}{vlakna}"
+     ]
+    },
+    {
+     "nadpis": "Výkon",
+     "odseky": [
+      "Na notebooku s dvojjadrovým procesorom a so 4 GB operačnej pamäte pracovalo naraz najviac 5 agentov. Bolo to 20. novembra 2026.{system}{t3} Najdlhší súvislý beh trval 9,2 hodiny. Celkovo agenti strávili prácou na tomto stroji 130 hodín a v 113 vláknach dokončili 932 odpovedí.{t3}",
+      "Disk Samsung s kapacitou 128 GB nehlási ani po 10 466 hodinách prevádzky žiadne chybné miesta. Na ďalšie zálohy však zostáva málo miesta. Časť disku vyhradená na dáta je zaplnená na 95 %. Voľných zostáva 2,9 GB a zálohy ďalej pribúdajú.{disk}"
+     ]
+    },
+    {
+     "nadpis": "Poruchy a vylepšenia",
+     "odseky": [
+      "Procesor Intel i5-4200M je osadený v pätici. To znamená, že sa dá z dosky vybrať. Lenovo predávalo tento model aj so štvorjadrovým procesorom i7-4702MQ. Či by fungoval aj v Karchiho notebooku, zatiaľ nie je overené.{system}{lenovo}",
+      "Pre ďalší pamäťový modul typu DDR3L má notebook jedno voľné miesto. Podľa Lenova sa dá operačná pamäť rozšíriť až na 16 GB.{system}{lenovo}"
+     ]
+    }
+   ]
+  },
+  "hp": {
+   "nazov": "HP 620",
+   "uvod": [
+    "**hp** je notebook HP 620, na ktorom nepretržite bežia Karchiho weby. Ako jediný z jeho piatich počítačov nemá nainštalovaný program T3 Code a nepracujú na ňom agenti s umelou inteligenciou.{poznamky}"
+   ],
+   "casti": [
+    {
+     "nadpis": "História",
+     "odseky": [
+      "Odkiaľ notebook pochádza, sa nepodarilo zistiť. Zo správ z apríla 2026 je známe, že v tom čase ho už Karchi mal a že notebook čakal na záchranu dát.{spravy}",
+      "BIOS, ktorý sa stará o štart počítača, pochádza z decembra 2011.{system} V decembri 2026 trvalo približne týždeň, kým sa podarilo notebook spustiť z USB. Okolo 5. decembra 2026 na ňom začal bežať operačný systém Debian a Karchi naň postupne presúval svoje weby.{vlakna}{system}",
+      "Od 25. decembra 2026 má hp aj náhradníka. Ak vypadne, prevádzku webov prevezme notebook [[e540]], na ktorom sú uložené aj ich zálohy.{vlakna}{poznamky}"
+     ]
+    },
+    {
+     "nadpis": "Prevádzka",
+     "odseky": [
+      "Od 5. decembra 2026 prebehlo 35 971 kontrol dostupnosti webu Partsheet. Web bol dostupný 99,69 % času a na odpoveď sa čakalo v priemere 0,22 sekundy.{weby}",
+      "Na tomto serveri beží aj spevník, ktorý Karchi vyvíja na notebooku [[dell]].{poznamky} Od 16. decembra 2026 spevník obslúžil 45 528 požiadaviek. Do tohto počtu sa započítavajú aj požiadavky od robotov, teda programov, ktoré navštevujú stránky automaticky.{weby}",
+      "Z dostupných 1,9 GB operačnej pamäte sa aj v špičke využíva iba 1,2 GB.{prehlad} Procesor Intel Celeron T3000 je však príliš starý na to, aby na ňom fungoval Bun, nástroj na spúšťanie programov. Sieťová prípojka zvládne najviac 100 Mb/s.{system}"
+     ]
+    },
+    {
+     "nadpis": "Poruchy a vylepšenia",
+     "odseky": [
+      "Disk Seagate s kapacitou 500 GB nehlási žiadne chybné miesta. Pri prenose dát však zaznamenal 767 chýb. Takéto chyby bývajú spôsobené konektorom, no v tomto prípade nie je príčina istá. Pri meraní mal disk teplotu 51 °C, najvyššia zaznamenaná teplota bola 58 °C.{disk}",
+      "Notebook nemá batériu. Má osadené 2 GB operačnej pamäte a jedno voľné miesto na ďalší modul typu DDR3. Nie je jasné, koľko pamäte dokáže využiť. Výrobca uvádza najviac 8 GB, na diskusnom fóre HP sa však uvádza hranica 4 GB.{system}{hp}"
+     ]
+    }
+   ]
+  }
+ }
+}

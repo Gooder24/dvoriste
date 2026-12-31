@@ -1,0 +1,362 @@
+{
+ "x270": {
+  "farba": "#e5786d",
+  "znak": "M15 6h3v5h-3z",
+  "naco": "Notebook, ktorý Karchi nosí so sebou",
+  "od": "od septembra 2026",
+  "fetch": [
+   [
+    "OS",
+    "KarchiOS (Arch Linux)"
+   ],
+   [
+    "CPU",
+    "Intel i5-7300U, 2 jadrá, 3,5 GHz"
+   ],
+   [
+    "RAM",
+    "16 GB DDR4"
+   ],
+   [
+    "Disk",
+    "256 GB NVMe, plný na 71 %"
+   ],
+   [
+    "Displej",
+    "12,5\" 1366 × 768"
+   ],
+   [
+    "Batérie",
+    "24 + 72 Wh"
+   ],
+   [
+    "Sieť",
+    "Wi-Fi 5, LTE modem, kábel"
+   ],
+   [
+    "Porty",
+    "2× USB, USB-C, HDMI, SD"
+   ]
+  ],
+  "tab": [
+   [
+    "Základné údaje"
+   ],
+   [
+    "Výrobca",
+    "Lenovo"
+   ],
+   [
+    "Typ",
+    "20HMS0RQ22"
+   ],
+   [
+    "Úloha",
+    "osobný notebook"
+   ],
+   [
+    "Práca v T3"
+   ],
+   [
+    "Vlákna",
+    "196"
+   ],
+   [
+    "Odpovede",
+    "1 094"
+   ],
+   [
+    "Naraz najviac",
+    "5 agentov"
+   ],
+   [
+    "Čas práce",
+    "99 hodín"
+   ]
+  ]
+ },
+ "asus": {
+  "farba": "#88a3e8",
+  "znak": "M11 5h2v2h-2zM13 7h2v2h-2zM11 9h2v2h-2zM16 10h6v1h-6z",
+  "naco": "Hlavný server na ťažkú prácu",
+  "od": "najneskôr od septembra 2025",
+  "fetch": [
+   [
+    "OS",
+    "T3 OS (Ubuntu 26.04)"
+   ],
+   [
+    "CPU",
+    "Intel i5-1334U, 10 jadier, 4,6 GHz"
+   ],
+   [
+    "RAM",
+    "16 GB DDR4"
+   ],
+   [
+    "Disk",
+    "512 GB NVMe, plný na 81 %"
+   ],
+   [
+    "Displej",
+    "15,6\" 1920 × 1080"
+   ],
+   [
+    "Batéria",
+    "nevidí ju"
+   ],
+   [
+    "Sieť",
+    "Wi-Fi"
+   ]
+  ],
+  "tab": [
+   [
+    "Základné údaje"
+   ],
+   [
+    "Výrobca",
+    "ASUS"
+   ],
+   [
+    "Typ",
+    "X1504VA"
+   ],
+   [
+    "Úloha",
+    "hlavný server"
+   ],
+   [
+    "Práca v T3"
+   ],
+   [
+    "Vlákna",
+    "582"
+   ],
+   [
+    "Odpovede",
+    "5 226"
+   ],
+   [
+    "Naraz najviac",
+    "26 agentov"
+   ],
+   [
+    "Čas práce",
+    "401 hodín"
+   ]
+  ]
+ },
+ "dell": {
+  "farba": "#a2cdc4",
+  "znak": "M12 5h5v1h-5zM12 10h5v1h-5zM12 6h1v4h-1zM17 6h2v4h-2z",
+  "naco": "Agenti a vývoj spevníka",
+  "od": "od jari 2026",
+  "fetch": [
+   [
+    "OS",
+    "T3 OS (Ubuntu 26.04)"
+   ],
+   [
+    "CPU",
+    "Intel i5-4300U, 2 jadrá, 2,9 GHz"
+   ],
+   [
+    "RAM",
+    "4 GB DDR3L, 1 slot voľný"
+   ],
+   [
+    "Disk",
+    "120 GB SSD, plný na 73 %"
+   ],
+   [
+    "Displej",
+    "14\" 1366 × 768"
+   ],
+   [
+    "Batéria",
+    "vybratá"
+   ],
+   [
+    "Sieť",
+    "Wi-Fi, kábel"
+   ]
+  ],
+  "tab": [
+   [
+    "Základné údaje"
+   ],
+   [
+    "Výrobca",
+    "Dell"
+   ],
+   [
+    "Typ",
+    "Latitude E5440"
+   ],
+   [
+    "Úloha",
+    "server pre agentov"
+   ],
+   [
+    "Práca v T3"
+   ],
+   [
+    "Vlákna",
+    "212"
+   ],
+   [
+    "Odpovede",
+    "1 791"
+   ],
+   [
+    "Naraz najviac",
+    "10 agentov"
+   ],
+   [
+    "Čas práce",
+    "191 hodín"
+   ]
+  ]
+ },
+ "e540": {
+  "farba": "#e2c08d",
+  "znak": "M13 5h7v1h-7zM13 7h5v1h-5zM13 10h7v1h-7zM12 5h1v6h-1z",
+  "naco": "Agenti, zálohy a náhradník za hp",
+  "od": "najneskôr od októbra 2026",
+  "fetch": [
+   [
+    "OS",
+    "T3 OS (Ubuntu 26.04), Windows"
+   ],
+   [
+    "CPU",
+    "Intel i5-4200M, 2 jadrá, 3,1 GHz"
+   ],
+   [
+    "RAM",
+    "4 GB DDR3L, 1 slot voľný"
+   ],
+   [
+    "Disk",
+    "128 GB SSD, plný na 95 %"
+   ],
+   [
+    "Displej",
+    "15,6\" 1366 × 768, dotykový"
+   ],
+   [
+    "Batéria",
+    "vybratá"
+   ],
+   [
+    "Sieť",
+    "Wi-Fi, kábel"
+   ]
+  ],
+  "tab": [
+   [
+    "Základné údaje"
+   ],
+   [
+    "Výrobca",
+    "Lenovo"
+   ],
+   [
+    "Typ",
+    "20C6S00S00"
+   ],
+   [
+    "Úloha",
+    "zálohy a náhradník"
+   ],
+   [
+    "Práca v T3"
+   ],
+   [
+    "Vlákna",
+    "113"
+   ],
+   [
+    "Odpovede",
+    "932"
+   ],
+   [
+    "Naraz najviac",
+    "5 agentov"
+   ],
+   [
+    "Čas práce",
+    "130 hodín"
+   ]
+  ]
+ },
+ "hp": {
+  "farba": "#a1d289",
+  "znak": "M11 4h1v7h-1zM12 7h2v1h-2zM14 8h1v3h-1zM18 7h1v6h-1zM19 7h2v1h-2zM19 10h2v1h-2zM21 8h1v2h-1z",
+  "naco": "Nepretržitý hosting webov",
+  "od": "najneskôr od apríla 2026",
+  "fetch": [
+   [
+    "OS",
+    "Debian 13"
+   ],
+   [
+    "CPU",
+    "Intel Celeron T3000, 2 jadrá, 1,8 GHz"
+   ],
+   [
+    "RAM",
+    "2 GB DDR3, 1 slot voľný"
+   ],
+   [
+    "Disk",
+    "500 GB SSHD, 51 °C"
+   ],
+   [
+    "Displej",
+    "15,6\" 1366 × 768"
+   ],
+   [
+    "Batéria",
+    "nemá"
+   ],
+   [
+    "Sieť",
+    "Wi-Fi, kábel 100 Mb/s"
+   ]
+  ],
+  "tab": [
+   [
+    "Základné údaje"
+   ],
+   [
+    "Výrobca",
+    "HP"
+   ],
+   [
+    "Typ",
+    "WT254EA"
+   ],
+   [
+    "Úloha",
+    "hosting webov"
+   ],
+   [
+    "Prevádzka"
+   ],
+   [
+    "Dostupnosť",
+    "99,69 % (Partsheet)"
+   ],
+   [
+    "Spevník",
+    "45 528 požiadaviek"
+   ],
+   [
+    "Odpoveď webu",
+    "0,22 s"
+   ]
+  ]
+ }
+}

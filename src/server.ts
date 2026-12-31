@@ -1,5 +1,5 @@
-// dvoriste.xyz: Karchi's home page with his sites' uptime, and /stroje (behind a name and password, src/auth.ts) with the
-// live load of his machines, their processes and which files are on which machine (src/files.ts). The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
+// dvoriste.xyz: Karchi's home page with his sites' uptime, /stroje with the public encyclopedia of his machines (src/wiki.ts),
+// and /stroje/zive (behind a name and password, src/auth.ts) with the live load of his machines, their processes and which files are on which machine (src/files.ts). The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
 // sends only /, /static, /stroje and /robots.txt here and serves every other path itself. Runs in Node 24 (hp's Celeron has no SSE4.2, so Bun cannot run there):
 //   bun run build && node src/server.ts      env: PORT, HOST, DB, STATS_URL, STATS_CA
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -14,6 +14,7 @@ import { processes } from "./processes.ts";
 import { heslo, home, prihlasenie, stroje } from "./pages.ts";
 import { makeRepos } from "./repos.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
+import { wiki } from "./wiki.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -26,8 +27,10 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES: Record<string, string> = { ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".js": "text/javascript" };
 const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
 const HTML = "text/html; charset=utf-8";
+// The load, processes and files; only for Karchi. Everything under /stroje that is not an article asks for the login.
+const LIVE = "/stroje/zive";
 
-// The /stroje client, compiled from src/client/stroje.ts by `bun run build`.
+// The client of LIVE, compiled from src/client/stroje.ts by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
 
 // The pages read one snapshot, rebuilt after every check, so a visit costs no query on hp's slow CPU.
@@ -137,7 +140,7 @@ createServer(async (req, res) => {
     if ((req.headers.host ?? "").toLowerCase() === "www.dvoriste.xyz") return redirect(res, 301, `https://dvoriste.xyz${path}${url.search}`);
 
     if (path === "/") return send(res, 200, HTML, cachedHome());
-    if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow: /stroje\n");
+    if (path === "/robots.txt") return send(res, 200, "text/plain", "User-agent: *\nDisallow:\n");
     // The RSS feed zber/limity.ts writes once a day, which Weft's Feed reads.
     if (path === "/static/limity.xml") {
       const body = await readFile(join(dataDirOf(DB), "limity.xml")).catch(() => null);
@@ -149,15 +152,17 @@ createServer(async (req, res) => {
       if (body) return send(res, 200, TYPES[extname(name)] ?? "application/octet-stream", body, { "cache-control": "public, max-age=86400" });
       return send(res, 404, "text/plain; charset=utf-8", "Nenájdené");
     }
+    const article = wiki.get(path.replace(/\/$/, ""));
+    if (article) return send(res, 200, HTML, article);
     if (path === "/stroje/prihlasenie") {
       if (req.method === "POST") {
         const f = await form(req);
         const cookie = await auth.attempt(ipOf(req), f.get("meno") ?? "", f.get("heslo") ?? "");
         if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Priveľa pokusov. Skús to znova o 15 minút."), PRIVATE);
         if (cookie === null) return send(res, 401, HTML, prihlasenie("Nesprávne meno alebo heslo."), PRIVATE);
-        return redirect(res, 303, "/stroje", { "set-cookie": cookie, ...PRIVATE });
+        return redirect(res, 303, LIVE, { "set-cookie": cookie, ...PRIVATE });
       }
-      if (auth.user(req.headers.cookie)) return redirect(res, 303, "/stroje", PRIVATE);
+      if (auth.user(req.headers.cookie)) return redirect(res, 303, LIVE, PRIVATE);
       return send(res, 200, HTML, prihlasenie(), PRIVATE);
     }
     // New name and password: from the tailnet without the old one (first setup, forgotten password),
@@ -184,16 +189,16 @@ createServer(async (req, res) => {
       const cookie = await auth.set(meno, nove);
       // Over the tailnet the page is plain http, where the browser drops a Secure cookie: sign in on the real address.
       if (tailnet) return send(res, 200, HTML, heslo({ name: meno, needOld, done: true }), PRIVATE);
-      return redirect(res, 303, "/stroje", { "set-cookie": cookie, ...PRIVATE });
+      return redirect(res, 303, LIVE, { "set-cookie": cookie, ...PRIVATE });
     }
-    if (path === "/stroje/odhlasenie" && req.method === "POST") return redirect(res, 303, "/", { "set-cookie": auth.logout(), ...PRIVATE });
-    if (path === "/stroje" || path.startsWith("/stroje/")) {
+    if (path === "/stroje/odhlasenie" && req.method === "POST") return redirect(res, 303, "/stroje", { "set-cookie": auth.logout(), ...PRIVATE });
+    if (path.startsWith("/stroje/")) {
       const user = auth.user(req.headers.cookie);
       if (user === null) {
-        if (path === "/stroje" || path === "/stroje/") return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
-        return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje.", PRIVATE);
+        if (path === LIVE) return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
+        return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje/zive.", PRIVATE);
       }
-      if (path === "/stroje" || path === "/stroje/") return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
+      if (path === LIVE) return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {

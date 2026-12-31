@@ -1,0 +1,78 @@
+/* The public encyclopedia of Karchi's machines at /stroje. It looks like Wikipedia's dark mode on purpose (Karchi, 2026-12-31),
+   so it has its own colours and fonts and does not load karchi-tokens.css. */
+/* Wikipedia's own dark theme (Vector 2022): its colours, Georgia headings, sans-serif body. */
+:root {
+  --bg: #101418; --soft: #202122; --soft2: #27292d; --line: #54595d; --hair: #404244;
+  --text: #eaecf0; --muted: #a2a9b1; --link: #88a3e8; --warn: #edab00;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.62 sans-serif; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+body :focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.head { display: flex; align-items: center; gap: 24px; padding: 14px 24px; max-width: 1280px; margin: 0 auto; }
+.head > a:first-child { font: 22px/28px Georgia, 'Linux Libertine O', 'Liberation Serif', serif; color: var(--text); white-space: nowrap; }
+.head > a:first-child:hover { text-decoration: none; }
+.head .in { margin-left: auto; font-size: 14px; white-space: nowrap; }
+.head form { position: relative; flex: 0 1 440px; }
+.head input { width: 100%; height: 34px; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 2px; }
+.head input::placeholder { color: var(--muted); opacity: 1; }
+.head input:focus { outline: 2px solid var(--link); outline-offset: -1px; }
+.sug { position: absolute; z-index: 2; left: 0; right: 0; top: 36px; margin: 0; padding: 4px 0; list-style: none; background: var(--soft); border: 1px solid var(--line); border-radius: 2px; }
+.sug:empty { display: none; }
+.sug a, .sug p { display: block; margin: 0; padding: 7px 10px; color: var(--text); }
+.sug a:hover, .sug .on a { background: var(--soft2); text-decoration: none; }
+.sug span { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
+.body { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto; padding: 12px 24px 48px; }
+.toc { font-size: 14px; line-height: 20px; position: sticky; top: 16px; align-self: start; }
+.toc p { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--hair); font-weight: 700; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc a { display: block; padding: 5px 0; }
+h1, h2 { font-family: Georgia, 'Linux Libertine O', 'Liberation Serif', serif; font-weight: 400; margin: 0; }
+h1 { font-size: 30px; line-height: 38px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 24px; line-height: 32px; margin: 26px 0 10px; padding-bottom: 3px; border-bottom: 1px solid var(--hair); }
+.from { color: var(--muted); font-size: 14px; line-height: 20px; margin: 6px 0 14px; }
+.art p { margin: 0 0 12px; max-width: 74ch; }
+sup { font-size: 12px; line-height: 1; }
+sup a { padding: 0 1px; }
+.box { float: right; clear: right; width: 344px; margin: 2px 0 18px 28px; background: var(--soft); border: 1px solid var(--line); font-size: 13px; line-height: 19px; }
+.box > b { display: block; text-align: center; padding: 8px 10px 6px; font-size: 15px; }
+.fetch { margin: 0 8px; padding: 12px; background: #0b0d10; font: 11px/16px 'DejaVu Sans Mono', 'Liberation Mono', Menlo, Consolas, monospace; display: grid; gap: 10px; }
+.fetch svg { width: 132px; height: 88px; margin: 0 auto; shape-rendering: crispEdges; }
+.fetch dl { margin: 0; display: grid; grid-template-columns: 74px minmax(0, 1fr); }
+.fetch dt { color: var(--c); } .fetch dd { margin: 0; overflow-wrap: anywhere; }
+.fetch .t { color: var(--c); border-bottom: 1px dashed var(--line); padding-bottom: 3px; margin-bottom: -6px; }
+.box .cap { margin: 0; text-align: center; color: var(--muted); padding: 6px 10px 8px; }
+.box table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--line); }
+.box th, .box td { text-align: left; vertical-align: top; padding: 4px 10px; font-weight: 400; }
+.box th { width: 116px; color: var(--muted); }
+.box .h { text-align: center; background: var(--soft2); color: var(--text); font-weight: 700; }
+.refs { font-size: 14px; line-height: 21px; padding-left: 26px; margin: 0; }
+.refs li:target { background: #2a3140; }
+.navbox { clear: both; margin-top: 32px; border: 1px solid var(--line); background: var(--soft); font-size: 14px; }
+.navbox b { display: block; text-align: center; background: var(--soft2); padding: 5px; }
+.navbox p { margin: 0; padding: 7px 10px; text-align: center; max-width: none; }
+.list { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.list td, .list th { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+.list th { background: var(--soft2); }
+.list tr > * { background: var(--soft); } .list tr:first-child > * { background: var(--soft2); }
+.tw { overflow-x: auto; }
+@media (max-width: 1000px) {
+  .body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .toc { position: static; margin-bottom: 14px; }
+  .toc ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
+}
+@media (max-width: 640px) {
+  .head, .body { padding-inline: 16px; }
+  .head { flex-wrap: wrap; gap: 0 16px; }
+  .head form { flex: 1 0 100%; order: 1; } .head input { height: 44px; }
+  .head .in { padding: 12px 0; }
+  .toc a { padding: 12px 0; }
+  .art { display: flex; flex-direction: column; } .art > h1, .art > .from, .art > .box + p { order: -2; } .art > .box { order: -1; }
+  .box { float: none; width: 100%; margin: 0 0 18px; font-size: 14px; }
+  .fetch { font-size: 12px; line-height: 18px; }
+  .list tr { display: block; border: 1px solid var(--line); margin-bottom: 8px; } .list tr:first-child { display: none; }
+  .list td { display: block; border: 0; padding: 4px 12px; }
+}

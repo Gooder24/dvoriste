@@ -1,14 +1,15 @@
 # dvoriste.xyz
 
-Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a projekty. Po prihlásení menom a heslom
-(`/stroje`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
+Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a projekty. Na `/stroje` je pre každého
+Wikipédia strojov: článok o každom počítači (`src/wiki.ts`, texty a tabuľky v `src/wiki/`). Po prihlásení menom a heslom
+(`/stroje/zive`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
 a ktoré súbory sú na ktorom stroji (strom priečinkov s veľkosťami a hľadanie podľa mena). Navrchu je, čo vyžaduje
 pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu), a ďalej ťažké úlohy na asuse, všetky disky
 a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
 - Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
 - Keď hp vypadne, weby na čítanie prevezme `e540`: `zastup/`.
-- Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje` skladá Bun pri nasadení.
+- Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje/zive` skladá Bun pri nasadení.
 - Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
 - Súbory: `zber/subory.ts` na hp päťkrát cez deň (časovač `subory.timer`) prejde cez ssh po jednom domovský priečinok
   asusu, dellu, e540, x270 a hp (na hp aj `/srv`) a zoznam dá do `~/dvoriste/data/subory.sqlite`; nočná
@@ -26,12 +27,12 @@ bun install && bun run check   # typy
 ./deploy.sh                    # build, rsync na hp, reštart
 ```
 
-Meno a heslo pre `/stroje` nastavíš z ktoréhokoľvek svojho stroja v tailnete na
+Meno a heslo pre `/stroje/zive` nastavíš z ktoréhokoľvek svojho stroja v tailnete na
 http://<Tailscale adresa hp>:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
-„Zmeniť heslo“ na `/stroje`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
+„Zmeniť heslo“ na `/stroje/zive`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
 `data/login.json` a všetky prihlásenia sa odhlásia.
 
 Po piatich zlých pokusoch z jednej adresy čaká tá adresa 15 minút. Prihlásenie platí 30 dní.
 
-Stránku pridáš v `src/sites.ts` (`open: false` = len na `/stroje`). Projekty sú verejné repá z GitHubu (`src/repos.ts`,
+Stránku pridáš v `src/sites.ts` (`open: false` = len na `/stroje/zive`). Projekty sú verejné repá z GitHubu (`src/repos.ts`,
 každú hodinu); slovenský popis nového repa patrí do `ABOUT` tam, profily do `PROFILES` v `src/pages.ts`.

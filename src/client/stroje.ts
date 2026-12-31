@@ -1,4 +1,4 @@
-// /stroje: what needs attention, then one tile per machine, refreshed every 5 s while the tab is visible, and below them every process of each
+// /stroje/zive: what needs attention, then one tile per machine, refreshed every 5 s while the tab is visible, and below them every process of each
 // machine (failures, what runs now with live CPU and RAM, what runs later, then the folded rest), refreshed every minute.
 // Ctrl+F finds folded rows too. Last, which files are on which machine: a folder tree per machine that loads a folder
 // when it is opened, and a search over every name. Between them CLIProxyAPI with the AI tokens, and all disks.
