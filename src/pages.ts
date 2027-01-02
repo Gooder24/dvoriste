@@ -164,6 +164,7 @@ export function stroje(m: Measured, user: string) {
   <p class="bio" id="stamp">Načítavam zaťaženie…</p>
   <nav class="links" aria-label="Odkazy">
     <span class="who">${esc(user)}</span>
+    <a href="/stroje/disky">Disky a súbory</a>
     <a href="/stroje/heslo">Zmeniť heslo</a>
     <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
   </nav>
@@ -197,16 +198,6 @@ export function stroje(m: Measured, user: string) {
     <p class="hint" id="disks-sum">Načítavam disky…</p>
     <ul class="disks" id="disks"></ul>
   </section>
-  <section aria-labelledby="h-subory">
-    <h2 id="h-subory">Súbory</h2>
-    <p class="hint" id="files-sum">Načítavam zoznam súborov…</p>
-    <form class="fsearch" role="search" id="fsearch">
-      <label for="fq">Hľadaj súbor alebo priečinok na všetkých strojoch</label>
-      <input id="fq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="napr. obhajoba pdf">
-    </form>
-    <div id="files-hits" aria-live="polite"></div>
-    <div id="files"></div>
-  </section>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
     <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m, ALL))}</p>
@@ -221,15 +212,48 @@ ${siteRows(m, false)}
 </html>`;
 }
 
-// The login form of /stroje/zive; `error` is shown above it after a failed try.
-export function prihlasenie(error = "") {
+// What fills the disks of the machines and a search over every file name; src/client/disky.ts fills it in.
+export function disky() {
+  return `${head("Disky – Karchi")}
+<header class="top">
+  <h1><a href="/stroje" class="home">Stroje</a> / Disky</h1>
+  <p class="bio" id="stamp">Načítavam disky…</p>
+  <nav class="links" aria-label="Odkazy"><a href="/stroje/zive">Zaťaženie a procesy</a></nav>
+</header>
+<main>
+  <form class="fsearch" role="search" id="search">
+    <label for="q">Hľadaj súbor alebo priečinok na všetkých strojoch <kbd>Ctrl+K</kbd></label>
+    <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" autofocus>
+  </form>
+  <div id="hits" aria-live="polite"></div>
+  <div id="view">
+    <nav class="picks" id="picks" aria-label="Stroje"></nav>
+    <section id="machine"></section>
+    <section aria-labelledby="h-priecinky">
+      <h2 id="h-priecinky">Priečinky</h2>
+      <nav class="crumbs" id="crumbs" aria-label="Cesta"></nav>
+      <div id="folder"></div>
+    </section>
+    <section aria-labelledby="h-subory">
+      <h2 id="h-subory">Najväčšie súbory</h2>
+      <div id="biggest"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="/stroje/disky.js"></script>
+</body>
+</html>`;
+}
+
+// The login form of /stroje/zive and /stroje/disky (`disky`: where to go after it); `error` is shown above it after a failed try.
+export function prihlasenie(error = "", disky = false) {
   return `${head("Prihlásenie – Karchi")}
 <header class="top">
   <h1><a href="/stroje" class="home">Stroje</a> / Procesy</h1>
   <p class="bio">Zaťaženie, procesy a súbory strojov vidí len Karchi.</p>
 </header>
 <main>
-  <form class="login" method="post" action="/stroje/prihlasenie">
+  <form class="login" method="post" action="/stroje/prihlasenie${disky ? "?kam=disky" : ""}">
     ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
     <label for="meno">Meno</label>
     <input id="meno" name="meno" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>

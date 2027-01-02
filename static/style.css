@@ -216,18 +216,7 @@ section[id], h2[id] { scroll-margin-top: 11px; }
 .fsearch label { color: var(--muted); }
 .fsearch input { font: inherit; color: var(--text); background: var(--panel); border: var(--bw) solid var(--line-strong); border-radius: var(--radius); height: 33px; padding: 0 11px; max-width: 440px; }
 .fsearch input:focus { outline: none; border-color: var(--text); }
-.fs summary, .fs-file { display: grid; grid-template-columns: minmax(0, 1fr) 77px 121px 88px; gap: 0 11px; align-items: baseline; padding: 0 11px; }
-.fs summary { cursor: pointer; list-style: none; }
-.fs summary::-webkit-details-marker { display: none; }
-.fs summary:hover, .fs[open] > summary { background: var(--panel); }
-.fs summary > span:not(.fname), .fs-file > span:not(.fname) { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .fname { overflow-wrap: anywhere; }
-.fs > summary .fname { color: var(--d-cyan); }
-.fs > summary .fname::before { content: "▸ "; color: var(--muted); }
-.fs[open] > summary .fname::before { content: "▾ "; }
-.fs-in { padding-left: 11px; border-left: var(--bw) solid var(--panel); margin-left: 11px; }
-.fs-in > .hint, #files-hits > .hint { padding: 0 11px; }
-#files-hits { margin-bottom: 11px; max-height: 440px; overflow-y: auto; }
 .rest > summary { list-style: none; cursor: pointer; }
 .rest > summary::-webkit-details-marker { display: none; }
 .rest > summary h4::after { content: " ▸"; color: var(--muted); }
@@ -238,7 +227,43 @@ section[id], h2[id] { scroll-margin-top: 11px; }
   .proc[data-live] summary { grid-template-columns: minmax(0, 1fr) 55px 66px; }
   .proc[data-live] summary > span.c1 { display: block; }
   .proc dl { grid-template-columns: 1fr; padding-left: 11px; }
-  .fs summary, .fs-file { grid-template-columns: minmax(0, 1fr) 66px; gap: 0 8px; }
-  .fs summary > span:nth-child(n + 3), .fs-file > span:nth-child(n + 3) { display: none; }
-  .fs-in { margin-left: 4px; padding-left: 4px; }
+}
+
+/* /stroje/disky: a machine, its parts and folders as rows with a bar against the biggest one */
+[hidden] { display: none !important; }
+.fsearch kbd { font: inherit; padding: 0 6px; border-radius: var(--radius-s); background: var(--panel); }
+#search input { max-width: none; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(154px, 1fr)); gap: 11px; margin-top: 22px; }
+.picks a { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 0 8px; padding: 11px; border: var(--bw) solid var(--panel); border-radius: var(--radius); background: var(--panel); text-decoration: none; }
+.picks a:hover { color: var(--text); background: var(--soft); }
+.picks [aria-current] { border-color: var(--accent); }
+.picks .gauge, .picks .sub { grid-column: 1 / 4; }
+#machine > h2 { margin-bottom: 11px; }
+.parts { margin-bottom: 11px; }
+.parts li { display: grid; grid-template-columns: 143px minmax(0, 1fr) 209px; gap: 0 11px; padding: 0 11px; align-items: center; }
+.parts .v, .sizes .v, .sizes .d { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.parts .v, .sizes .d { color: var(--muted); }
+.sizes li > a, .sizes li > div, .sizes summary { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 66px 88px; gap: 0 11px; align-items: center; min-height: 28px; padding: 3px 11px; border-radius: var(--radius); text-decoration: none; }
+.sizes .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sizes.found li > a { grid-template-columns: minmax(0, 1fr) 0 66px 88px; }
+.sizes summary { cursor: pointer; list-style: none; }
+.sizes summary::-webkit-details-marker { display: none; }
+.sizes a:hover, .sizes summary:hover, .sizes details[open] > summary { color: var(--text); background: var(--panel); }
+.sizes summary .fname::after { content: " ▸"; color: var(--muted); }
+.sizes details[open] > summary .fname::after { content: " ▾"; }
+.sizes .track { height: 11px; }
+.sizes details > div { margin-left: 11px; }
+.sizes details > div > .hint { padding: 0 11px; }
+#machine .sizes details .d, #machine .sizes > li > a .d, #machine .sizes > li > div .d { display: none; }
+#machine .sizes li > a, #machine .sizes li > div, #machine .sizes summary { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 66px; }
+.sizes :focus-visible, .picks :focus-visible, .crumbs :focus-visible { outline: var(--bw) solid var(--accent); outline-offset: -2px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 11px 0; padding: 0 11px; }
+.crumbs a { overflow-wrap: anywhere; }
+.crumbs span { color: var(--muted); }
+@media (max-width: 640px) {
+  .sizes li > a, .sizes li > div, .sizes summary, #machine .sizes li > a, #machine .sizes li > div, #machine .sizes summary { grid-template-columns: minmax(0, 1fr) 66px; }
+  .sizes .gauge { grid-column: 1 / 3; grid-row: 2; }
+  .sizes .d { display: none; }
+  .parts li { grid-template-columns: minmax(0, 1fr) auto; }
+  .parts .gauge { grid-column: 1 / 3; grid-row: 2; }
 }

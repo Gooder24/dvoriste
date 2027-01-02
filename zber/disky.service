@@ -1,0 +1,15 @@
+[Unit]
+Description=Disky: what fills the disks of Karchi's machines, for dvoriste.xyz/stroje/disky
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=DISKY_LOCAL=dell DISKY_TARGET=hp:dvoriste/data/disky.sqlite
+WorkingDirectory=%h/.local/share/dvoriste
+UMask=0077
+IOSchedulingClass=idle
+CPUWeight=20
+ExecStart=%h/.local/bin/node zber/disky.ts
+Nice=15
+TimeoutStartSec=30min

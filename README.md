@@ -3,7 +3,8 @@
 Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a projekty. Na `/stroje` je pre každého
 Wikipédia strojov: článok o každom počítači (`src/wiki.ts`, texty a tabuľky v `src/wiki/`). Po prihlásení menom a heslom
 (`/stroje/zive`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
-a ktoré súbory sú na ktorom stroji (strom priečinkov s veľkosťami a hľadanie podľa mena). Navrchu je, čo vyžaduje
+a na `/stroje/disky` čo zapĺňa disky (časti stroja slovami, priečinky podľa veľkosti, najväčšie súbory) a hľadanie súboru
+na všetkých strojoch. Na x270 je to appka Disky (`karchi-disky` v karchi-os). Navrchu `/stroje/zive` je, čo vyžaduje
 pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu), a ďalej ťažké úlohy na asuse, všetky disky
 a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
@@ -24,6 +25,15 @@ a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na a
   ssh dell 'systemctl --user daemon-reload && systemctl --user enable --now subory.timer && systemctl --user start subory'
   # Po úspešnom prenose skontroluj päť strojov na webe a vypni starý časovač, ak ešte beží.
   ssh hp 'systemctl --user disable --now subory.timer'
+  ```
+- Disky meria Dell päťkrát denne cez `disky.timer` (`zber/disky.ts`): na každom stroji naraz `du` cez celé vnútorné disky
+  vrátane systému a skrytých priečinkov (na e540 aj Windows, len na čítanie), všetko od 1 MB. Asi 40 sekúnd. Bez hesla
+  správcu na x270 ostanú niektoré systémové priečinky ako „Nerozpísané“. Mená častí sú v `zber/casti.ts`. Inštalácia:
+
+  ```sh
+  rsync -aR zber/disky.ts zber/casti.ts src/key.ts dell:.local/share/dvoriste/
+  rsync -a zber/disky.{service,timer} dell:.config/systemd/user/
+  ssh dell 'systemctl --user daemon-reload && systemctl --user enable --now disky.timer && systemctl --user start disky'
   ```
 - Limity AI plánov: `zber/limity.ts` na hp raz denne (časovač `limity.timer`) prečíta ModelDial a BenchLM a do
   `~/dvoriste/data/limity.xml` pridá položku, keď sa niečo zmenilo. Je na `/static/limity.xml`, číta ju Feed vo Wefte.

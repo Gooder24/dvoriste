@@ -1,60 +1,19 @@
-// Which files are on which machine, for /stroje: reads the list zber/subory.ts builds on dell and copies here
-// (data/subory.sqlite). The file is replaced whole after each scan, so it is opened again when it changes.
-import { statSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+// Which files are on which machine, for the search of /stroje/disky and for files under 1 MB: reads the list zber/subory.ts builds on dell and copies here
+// (data/subory.sqlite).
 import { key } from "./key.ts";
+import { opener } from "./opener.ts";
 
 export type Entry = { path: string; name: string; size: number; files: number; mtime: number };
 export type FileHit = { machine: string; dir: string; name: string; size: number; mtime: number };
 
 export function makeFiles(path: string) {
-  let db: DatabaseSync | null = null;
-  let seen = 0;
-  let idle: ReturnType<typeof setTimeout> | null = null;
-  const close = () => {
-    if (idle) {
-      clearTimeout(idle);
-      idle = null;
-    }
-    db?.close();
-    db = null;
-  };
-  const open = () => {
-    const m = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
-    if (m === undefined) throw new Error("Zoznam súborov ešte nie je, prvý príde z Dellu.");
-    if (!db || m !== seen) {
-      close();
-      const next = new DatabaseSync(path, { readOnly: true });
-      try {
-        next.exec("PRAGMA cache_size = -500");
-      } catch (e) {
-        next.close();
-        throw e;
-      }
-      db = next;
-      seen = m;
-    }
-    // Release subory.sqlite page cache when /stroje is idle; unref() so tests exit immediately.
-    if (idle) clearTimeout(idle);
-    idle = setTimeout(close, 120_000);
-    idle.unref();
-    return db;
-  };
+  const open = opener(path, "Zoznam súborov ešte nie je, prvý príde z Dellu.");
   const DIR = "path, name, size, files, mtime";
   const LIMIT = 300;
 
   return {
     /** When each machine was scanned, epoch ms. */
     scans: () => open().prepare("SELECT machine, at FROM scans").all() as { machine: string; at: number }[],
-    // Every machine with its last scan and its top folders (the home, on hp also /srv).
-    summary() {
-      const d = open();
-      const scans = d.prepare("SELECT machine, at, files, size, ok, error FROM scans").all() as {
-        machine: string; at: number; files: number; size: number; ok: number; error: string;
-      }[];
-      const roots = d.prepare(`SELECT ${DIR} FROM dirs WHERE machine = ? AND parent = '' ORDER BY path`);
-      return scans.map((s) => ({ ...s, ok: s.ok === 1, roots: roots.all(s.machine) as Entry[] }));
-    },
     // One folder: its folders by size, then its biggest files.
     folder(machine: string, dir: string) {
       const d = open();

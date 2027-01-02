@@ -1,5 +1,5 @@
 // dvoriste.xyz: Karchi's home page with his sites' uptime, /stroje with the public encyclopedia of his machines (src/wiki.ts),
-// and /stroje/zive (behind a name and password, src/auth.ts) with the live load of his machines, their processes and which files are on which machine (src/files.ts). The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
+// and /stroje/zive (behind a name and password, src/auth.ts) with the live load of his machines, their processes, and /stroje/disky with what fills their disks (src/disks.ts) and a search over their files (src/files.ts). The songbook shares the host: Apache on hp (/etc/apache2/sites-available/spevnik.conf)
 // sends only /, /static, /stroje and /robots.txt here and serves every other path itself. Runs in Node 24 (hp's Celeron has no SSE4.2, so Bun cannot run there):
 //   bun run build && node src/server.ts      env: PORT, HOST, DB, STATS_URL, STATS_CA
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -8,10 +8,11 @@ import { extname, join } from "node:path";
 import { ai } from "./ai.ts";
 import { attention, type Scan } from "./attention.ts";
 import { dataDirOf, makeAuth } from "./auth.ts";
+import { makeDisks } from "./disks.ts";
 import { makeFiles } from "./files.ts";
 import { machines } from "./machines.ts";
 import { processes } from "./processes.ts";
-import { heslo, home, prihlasenie, stroje } from "./pages.ts";
+import { disky, heslo, home, prihlasenie, stroje } from "./pages.ts";
 import { makeRepos } from "./repos.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
 import { wiki } from "./wiki.ts";
@@ -23,15 +24,18 @@ const db = openDb(DB);
 const auth = makeAuth(dataDirOf(DB));
 const repos = makeRepos(dataDirOf(DB));
 const files = makeFiles(join(dataDirOf(DB), "subory.sqlite"));
+const disks = makeDisks(join(dataDirOf(DB), "disky.sqlite"));
 const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES: Record<string, string> = { ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".js": "text/javascript" };
 const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
 const HTML = "text/html; charset=utf-8";
 // The load, processes and files; only for Karchi. Everything under /stroje that is not an article asks for the login.
 const LIVE = "/stroje/zive";
+const DISKS = "/stroje/disky"; // opens as an app on x270, so the login returns to it
 
-// The client of LIVE, compiled from src/client/stroje.ts by `bun run build`.
+// The clients of LIVE and DISKS, compiled from src/client by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
+const disksJs = await readFile(join(ROOT, "dist/disky.js"));
 
 // The pages read one snapshot, rebuilt after every check, so a visit costs no query on hp's slow CPU.
 const measure = () => ({ up: uptime(db), first: firstChecks(db), from: windowStart(db).from });
@@ -155,15 +159,16 @@ createServer(async (req, res) => {
     const article = wiki.get(path.replace(/\/$/, ""));
     if (article) return send(res, 200, HTML, article);
     if (path === "/stroje/prihlasenie") {
+      const back = url.searchParams.get("kam") === "disky" ? DISKS : LIVE;
       if (req.method === "POST") {
         const f = await form(req);
         const cookie = await auth.attempt(ipOf(req), f.get("meno") ?? "", f.get("heslo") ?? "");
-        if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Priveľa pokusov. Skús to znova o 15 minút."), PRIVATE);
-        if (cookie === null) return send(res, 401, HTML, prihlasenie("Nesprávne meno alebo heslo."), PRIVATE);
-        return redirect(res, 303, LIVE, { "set-cookie": cookie, ...PRIVATE });
+        if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Priveľa pokusov. Skús to znova o 15 minút.", back === DISKS), PRIVATE);
+        if (cookie === null) return send(res, 401, HTML, prihlasenie("Nesprávne meno alebo heslo.", back === DISKS), PRIVATE);
+        return redirect(res, 303, back, { "set-cookie": cookie, ...PRIVATE });
       }
-      if (auth.user(req.headers.cookie)) return redirect(res, 303, LIVE, PRIVATE);
-      return send(res, 200, HTML, prihlasenie(), PRIVATE);
+      if (auth.user(req.headers.cookie)) return redirect(res, 303, back, PRIVATE);
+      return send(res, 200, HTML, prihlasenie("", back === DISKS), PRIVATE);
     }
     // New name and password: from the tailnet without the old one (first setup, forgotten password),
     // from anywhere else only signed in and with the old password.
@@ -196,9 +201,12 @@ createServer(async (req, res) => {
       const user = auth.user(req.headers.cookie);
       if (user === null) {
         if (path === LIVE) return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
+        if (path === DISKS) return redirect(res, 303, "/stroje/prihlasenie?kam=disky", PRIVATE);
         return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje/zive.", PRIVATE);
       }
       if (path === LIVE) return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
+      if (path === DISKS) return send(res, 200, HTML, disky(), PRIVATE);
+      if (path === "/stroje/disky.js") return send(res, 200, "text/javascript; charset=utf-8", disksJs, PRIVATE);
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
         try {
@@ -224,13 +232,17 @@ createServer(async (req, res) => {
           return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
         }
       }
-      if (path.startsWith("/stroje/subory")) {
+      if (path.startsWith("/stroje/disky/") || path.startsWith("/stroje/subory/")) {
         const json = (body: unknown, status = 200) => send(res, status, "application/json", JSON.stringify(body), PRIVATE);
+        const q = (url.searchParams.get("q") ?? "").slice(0, 100);
+        const at = [url.searchParams.get("m") ?? "", url.searchParams.get("p") ?? ""] as const;
         try {
-          if (path === "/stroje/subory") return json({ machines: files.summary() });
-          if (path === "/stroje/subory/hladaj") return json(files.search((url.searchParams.get("q") ?? "").slice(0, 100)));
-          if (path === "/stroje/subory/priecinok") {
-            const folder = files.folder(url.searchParams.get("m") ?? "", url.searchParams.get("p") ?? "");
+          if (path === "/stroje/disky/stroje") return json({ machines: disks.summary() });
+          if (path === "/stroje/disky/najvacsie") return json({ files: disks.biggest(at[0]) });
+          if (path === "/stroje/disky/hladaj") return json(disks.search(q));
+          if (path === "/stroje/subory/hladaj") return json(files.search(q));
+          if (path === "/stroje/disky/priecinok" || path === "/stroje/subory/priecinok") {
+            const folder = path.startsWith(DISKS) ? disks.folder(...at) : files.folder(...at);
             return folder ? json(folder) : json({ error: "Taký priečinok v zozname nie je." }, 404);
           }
         } catch (e) {
