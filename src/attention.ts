@@ -76,7 +76,7 @@ export function attention({ machines, procs, scans, backup, proxy, now }: Input)
     // x270 sleeps for days, its old list is expected.
     const old = scans.filter((s) => s.machine !== "x270" && now - s.at > 48 * HOUR);
     const newest = Math.max(0, ...scans.map((s) => s.at));
-    if (now - newest > 48 * HOUR) add("some", "hp", "zber súborov nebeží", newest ? `posledný zoznam je z ${date(newest)}` : "zatiaľ žiadny zoznam", "h-subory");
+    if (now - newest > 48 * HOUR) add("some", "dell", "zber súborov nebeží", newest ? `posledný zoznam je z ${date(newest)}` : "zatiaľ žiadny zoznam", "h-subory");
     else for (const s of old) add("some", s.machine, "zoznam súborov je starý", `z ${date(s.at)}`, `f-${s.machine}`);
   }
 

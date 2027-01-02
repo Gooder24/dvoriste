@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // subory: which files are on which of Karchi's machines, for the "Súbory" section of dvoriste.xyz/stroje.
 //
-//   node zber/subory.ts         scan all machines, write ~/.local/state/subory/subory.sqlite, copy it for the web
+//   systemctl --user start subory    on Dell, scan all machines and publish ~/.local/state/subory/subory.sqlite
 //
-// Runs on hp (systemd user timer subory.timer, README.md), on Node: its CPU cannot run Bun. Machines go one after
-// another and every file is stored as it comes, because hp has 2 GB of memory and asus alone has 700,000 files.
+// Runs on dell (systemd user timer subory.timer, README.md), sending only the index to hp. Machines go one after
+// another and every file is stored as it comes, because asus alone has over 700,000 files.
 // Each machine lists its home (hp also /srv) with one `find` over ssh, at the lowest CPU and disk priority. Left out:
 // hidden folders right in the home except ~/.work, the daily copies of Weft (70,000 files each), and anywhere
 // node_modules, .git, caches, build output (target), Python environments and the trash. A machine that does not
@@ -18,8 +18,8 @@ import { key } from "../src/key.ts";
 
 const STATE = process.env.SUBORY_STATE ?? join(homedir(), ".local/state/subory");
 const DB = join(STATE, "subory.sqlite");
-const TARGET = process.env.SUBORY_TARGET ?? join(homedir(), "dvoriste/data/subory.sqlite"); // "" = do not copy
-const LOCAL = process.env.SUBORY_LOCAL ?? "hp"; // the machine this runs on, read without ssh
+const TARGET = process.env.SUBORY_TARGET; // "" = do not copy
+const LOCAL = process.env.SUBORY_LOCAL; // the machine this runs on, read without ssh
 const MACHINES: { name: string; ssh: string | null; extra: string[] }[] = (process.env.SUBORY_MACHINES ?? "asus,dell,e540,x270,hp")
   .split(",")
   .map((name) => ({ name, ssh: name === LOCAL ? null : name, extra: name === "hp" ? ["/srv"] : [] }));
@@ -145,7 +145,9 @@ async function scan(db: DatabaseSync, m: (typeof MACHINES)[number]) {
 }
 
 async function main() {
-  mkdirSync(STATE, { recursive: true });
+  if (!LOCAL || TARGET === undefined) throw new Error("Run systemctl --user start subory on Dell (SUBORY_LOCAL and SUBORY_TARGET required)");
+  process.umask(0o077);
+  mkdirSync(STATE, { recursive: true, mode: 0o700 });
   const tmp = `${DB}.new`;
   rmSync(tmp, { force: true });
   const db = new DatabaseSync(tmp);
@@ -179,7 +181,8 @@ async function main() {
   console.log(report.join("\n"));
   if (TARGET) {
     // rsync writes a temporary file and renames it, so the server never reads half a database.
-    const r = spawnSync("rsync", ["-a", DB, TARGET], { encoding: "utf8" });
+    const r = spawnSync("rsync", ["-a", "--chmod=F600", "--timeout=300", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=20", DB, TARGET],
+      { encoding: "utf8", timeout: 10 * 60_000 });
     if (r.status !== 0) throw new Error(`rsync do ${TARGET}: ${r.error?.message ?? r.stderr.slice(0, 200)}`);
   }
 }

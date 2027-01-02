@@ -5,7 +5,11 @@ After=network-online.target
 [Service]
 Type=oneshot
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-WorkingDirectory=%h/dvoriste
+Environment=SUBORY_LOCAL=dell SUBORY_TARGET=hp:dvoriste/data/subory.sqlite
+WorkingDirectory=%h/.local/share/dvoriste
+UMask=0077
+IOSchedulingClass=idle
+CPUWeight=20
 ExecStart=%h/.local/bin/node zber/subory.ts
 Nice=15
 TimeoutStartSec=60min

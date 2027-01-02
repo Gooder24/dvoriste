@@ -11,14 +11,23 @@ a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na a
 - Keď hp vypadne, weby na čítanie prevezme `e540`: `zastup/`.
 - Node 24, nie Bun: Celeron T3000 v hp nemá SSE4.2, ktoré Bun potrebuje. Klienta `/stroje/zive` skladá Bun pri nasadení.
 - Dostupnosť: každú minútu jedna požiadavka na každú stránku, SQLite `~/dvoriste/data/uptime.sqlite`, 90 dní.
-- Súbory: `zber/subory.ts` na hp päťkrát cez deň (časovač `subory.timer`) prejde cez ssh po jednom domovský priečinok
-  asusu, dellu, e540, x270 a hp (na hp aj `/srv`) a zoznam dá do `~/dvoriste/data/subory.sqlite`; nočná
-  záloha ho vynecháva, ďalší zber ho spraví znova. Inštalácia na hp:
-  `cp ~/dvoriste/zber/subory.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now subory.timer`,
-  hneď: `systemctl --user start subory`, vypnutie: `systemctl --user disable --now subory.timer`.
+- Zoznam súborov zostavuje Dell päťkrát denne cez `subory.timer`. Číta po jednom domovské priečinky asusu, dellu, e540,
+  x270 a hp (tam aj `/srv`). Výsledok pošle na hp do `~/dvoriste/data/subory.sqlite`. Pri výpadku ostane posledný zoznam.
+  HP sa na ostatné stroje neprihlasuje. Pri inštalácii z koreňa repa spusti na asuse tieto príkazy.
+
+  ```sh
+  ssh dell 'mkdir -p ~/.local/share/dvoriste ~/.config/systemd/user && mkdir -pm700 ~/.local/state/subory'
+  rsync -aR zber/subory.ts src/key.ts dell:.local/share/dvoriste/
+  rsync -a zber/subory.{service,timer} dell:.config/systemd/user/
+  # Pri presune prevezmi aj posledný zoznam spiaceho notebooku. Pri prvej inštalácii bez zoznamu tento krok vynechaj.
+  ssh dell 'umask 077; test -f ~/.local/state/subory/subory.sqlite || rsync -a --chmod=F600 hp:dvoriste/data/subory.sqlite ~/.local/state/subory/'
+  ssh dell 'systemctl --user daemon-reload && systemctl --user enable --now subory.timer && systemctl --user start subory'
+  # Po úspešnom prenose skontroluj päť strojov na webe a vypni starý časovač, ak ešte beží.
+  ssh hp 'systemctl --user disable --now subory.timer'
+  ```
 - Limity AI plánov: `zber/limity.ts` na hp raz denne (časovač `limity.timer`) prečíta ModelDial a BenchLM a do
   `~/dvoriste/data/limity.xml` pridá položku, keď sa niečo zmenilo. Je na `/static/limity.xml`, číta ju Feed vo Wefte.
-  Inštalácia na hp rovnako ako `subory`: `cp ~/dvoriste/zber/limity.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now limity.timer`.
+  Inštalácia na hp: `cp ~/dvoriste/zber/limity.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now limity.timer`.
 - Spevník ostáva na tej istej adrese: Apache na hp (`/etc/apache2/sites-available/spevnik.conf`) posiela sem len
   `/`, `/static/…`, `/stroje…` a `/robots.txt`, všetko ostatné obslúži spevník sám (jeho začiatok je `/index.php`).
 
