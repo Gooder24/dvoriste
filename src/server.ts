@@ -193,8 +193,8 @@ createServer(async (req, res) => {
       if (req.method === "POST") {
         const f = await form(req);
         const cookie = await auth.attempt(ipOf(req), f.get("meno") ?? "", f.get("heslo") ?? "");
-        if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Priveľa pokusov. Skús to znova o 15 minút.", back === DISKS), PRIVATE);
-        if (cookie === null) return send(res, 401, HTML, prihlasenie("Nesprávne meno alebo heslo.", back === DISKS), PRIVATE);
+        if (cookie === "wait") return send(res, 429, HTML, prihlasenie("Too many attempts. Try again in 15 minutes.", back === DISKS), PRIVATE);
+        if (cookie === null) return send(res, 401, HTML, prihlasenie("Wrong name or password.", back === DISKS), PRIVATE);
         return redirect(res, 303, back, { "set-cookie": cookie, ...PRIVATE });
       }
       if (auth.user(req.headers.cookie)) return redirect(res, 303, back, PRIVATE);
@@ -213,13 +213,13 @@ createServer(async (req, res) => {
       const meno = (f.get("meno") ?? "").trim();
       const nove = f.get("nove") ?? "";
       const again = (error: string, status = 400) => send(res, status, HTML, heslo({ name: meno || name, needOld, error }), PRIVATE);
-      if (!meno) return again("Napíš meno.");
-      if (nove.length < 8) return again("Heslo musí mať aspoň 8 znakov.");
-      if (nove !== (f.get("znova") ?? "")) return again("Heslá sa nezhodujú.");
+      if (!meno) return again("Enter a name.");
+      if (nove.length < 8) return again("The password needs at least 8 characters.");
+      if (nove !== (f.get("znova") ?? "")) return again("The passwords do not match.");
       if (needOld) {
         const ok = await auth.attempt(ipOf(req), name, f.get("stare") ?? "");
-        if (ok === "wait") return again("Priveľa pokusov. Skús to znova o 15 minút.", 429);
-        if (ok === null) return again("Súčasné heslo nesedí.", 401);
+        if (ok === "wait") return again("Too many attempts. Try again in 15 minutes.", 429);
+        if (ok === null) return again("The current password is wrong.", 401);
       }
       const cookie = await auth.set(meno, nove);
       // Over the tailnet the page is plain http, where the browser drops a Secure cookie: sign in on the real address.
@@ -232,7 +232,7 @@ createServer(async (req, res) => {
       if (user === null) {
         if (path === LIVE) return redirect(res, 303, "/stroje/prihlasenie", PRIVATE);
         if (path === DISKS) return redirect(res, 303, "/stroje/prihlasenie?kam=disky", PRIVATE);
-        return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje/zive.", PRIVATE);
+        return send(res, 401, "text/plain; charset=utf-8", "Sign in at dvoriste.xyz/stroje/zive.", PRIVATE);
       }
       if (path === LIVE) return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
       if (path === DISKS) return send(res, 200, HTML, disky(user), PRIVATE);
@@ -243,7 +243,7 @@ createServer(async (req, res) => {
           return send(res, 200, "application/json", JSON.stringify(await overview()), PRIVATE);
         } catch (e) {
           console.error("machines failed", e);
-          return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+          return send(res, 502, "application/json", JSON.stringify({ error: "The collector on asus does not answer." }), PRIVATE);
         }
       }
       if (path === "/stroje/ai") {
@@ -251,7 +251,7 @@ createServer(async (req, res) => {
           return send(res, 200, "application/json", JSON.stringify(await ai()), PRIVATE);
         } catch (e) {
           console.error("ai failed", e);
-          return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+          return send(res, 502, "application/json", JSON.stringify({ error: "The collector on asus does not answer." }), PRIVATE);
         }
       }
       if (path === "/stroje/procesy") {
@@ -259,7 +259,7 @@ createServer(async (req, res) => {
           return send(res, 200, "application/json", JSON.stringify(await processes()), PRIVATE);
         } catch (e) {
           console.error("processes failed", e);
-          return send(res, 502, "application/json", JSON.stringify({ error: "Prehľad na asuse neodpovedá." }), PRIVATE);
+          return send(res, 502, "application/json", JSON.stringify({ error: "The collector on asus does not answer." }), PRIVATE);
         }
       }
       if (path.startsWith("/stroje/disky/") || path.startsWith("/stroje/subory/")) {
@@ -273,11 +273,11 @@ createServer(async (req, res) => {
           if (path === "/stroje/subory/hladaj") return json(files.search(q));
           if (path === "/stroje/disky/priecinok" || path === "/stroje/subory/priecinok") {
             const folder = path.startsWith(DISKS) ? disks.folder(...at) : files.folder(...at);
-            return folder ? json(folder) : json({ error: "Taký priečinok v zozname nie je." }, 404);
+            return folder ? json(folder) : json({ error: "There is no such folder in the list." }, 404);
           }
         } catch (e) {
           console.error("files failed", e);
-          return json({ error: e instanceof Error && e.message.startsWith("Zoznam") ? e.message : "Zoznam súborov sa nedá prečítať." }, 503);
+          return json({ error: e instanceof Error && e.message.startsWith("The list") ? e.message : "The list of files cannot be read." }, 503);
         }
       }
       return send(res, 404, "text/plain; charset=utf-8", "Nenájdené", PRIVATE);

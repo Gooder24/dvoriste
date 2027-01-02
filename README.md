@@ -4,8 +4,8 @@ Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a p
 Wikipédia strojov: článok o každom počítači (`src/wiki.ts`, texty a tabuľky v `src/wiki/`). Po prihlásení menom a heslom
 (`/stroje/zive`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
 a na `/stroje/disky` čo zapĺňa disky (časti stroja slovami, priečinky podľa veľkosti, najväčšie súbory) a hľadanie súboru
-na všetkých strojoch. Spolu je to jedna appka s časťami Prehľad, Záťaž, Procesy, Disky, Tokeny, Proxy a Weby (Ctrl+1 až 7,
-hľadanie Ctrl+K); na x270 ako appka Stroje (`karchi-stroje` v karchi-os). Vyzerá ako Columbia, prehľad strojov Bena Davisa
+na všetkých strojoch. Spolu je to jedna appka po anglicky (Karchi, 2. 1. 2027; slová zo zberača prekladá `src/words.ts`) s časťami Overview, Load, Processes, Storage, Tokens, Proxy a Websites (Ctrl+1 až 7,
+hľadanie Ctrl+K); na x270 ako appka Fleet (`karchi-stroje` v karchi-os). Vyzerá ako Columbia, prehľad strojov Bena Davisa
 (Karchi, 2. 1. 2027): stránky skladá `src/app.ts`, vzhľad je `static/stroje.css`, ikony a farba každého stroja `src/ikony.ts`.
 Hlavná stránka a encyklopédia majú svoj vzhľad. Čo vyžaduje pozornosť, počíta `src/attention.ts` (hranice diskov, RAM,
 výpadku, zálohy a zberu), obsadené miesto všade `src/volumes.ts`, tokeny a proxy `src/ai.ts`. Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.

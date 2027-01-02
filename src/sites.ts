@@ -7,20 +7,20 @@ import { DatabaseSync } from "node:sqlite";
 
 export const SITES = [
   // The songbook shares dvoriste.xyz with this page, which has its root, so the songbook starts at /index.php.
-  { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi a spevníky", open: true },
-  { id: "partsheet", name: "Partsheet", url: "https://partsheet.dvoriste.xyz/", about: "duchovné piesne zboru: texty, akordy, noty", open: true },
-  { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", open: true },
-  { id: "general", name: "General", url: "https://general.dvoriste.xyz/", about: "bežné piesne: slovenské, české, anglické, ľudovky", open: true },
-  { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", open: true },
-  { id: "typegg-skoly", name: "TypeGG pre školy", url: "https://typegg.dvoriste.xyz/", about: "ukážka: cvičenia z učebnice písania v štýle TypeGG", open: true },
-  { id: "oata", name: "OATA písanie", url: "https://oata.dvoriste.xyz/", about: "ukážka pre učiteľky OATA: cvičenia z ADK, účet žiačky a učiteľky", open: true },
-  { id: "zeleznice", name: "Železnice sveta", url: "https://zeleznice.dvoriste.xyz/", about: "koľko tratí má svet, komu patria a čo keby slovenské prevzala firma", open: true },
-  { id: "langwhy", name: "langwhy", url: "https://langwhy.dev/", about: "prečo existuje každý programovací jazyk", open: true },
-  { id: "spotrex", name: "SPOTREX demo", url: "https://spotrex.dvoriste.xyz/", about: "rozúčtovanie nanečisto (eSYST)", open: false },
-  { id: "esyst-social", name: "eSYST social", url: "https://esyst-social.dvoriste.xyz/", about: "príspevky eSYST na sociálne siete", open: false },
-  { id: "rerun", name: "Rerun", url: "https://rerun.dvoriste.xyz/", about: "Weft a Prehľad dvora", open: false },
-  { id: "streak", name: "Streak", url: "https://streak.dvoriste.xyz/", about: "streaky a denné zápisy dvoch ľudí", open: false },
-  { id: "weft", name: "Weft", url: "https://weft.dvoriste.xyz/", about: "všetky chaty v jednom okne", open: true },
+  { id: "spevnik", name: "Spevník", url: "https://dvoriste.xyz/index.php", about: "piesne s akordmi a spevníky", en: "songs with chords and songbooks", open: true },
+  { id: "partsheet", name: "Partsheet", url: "https://partsheet.dvoriste.xyz/", about: "duchovné piesne zboru: texty, akordy, noty", en: "spiritual songs of the choir: lyrics, chords, sheet music", open: true },
+  { id: "parodie", name: "Paródie", url: "https://parodie.dvoriste.xyz/", about: "spevník paródií", en: "songbook of parodies", open: true },
+  { id: "general", name: "General", url: "https://general.dvoriste.xyz/", about: "bežné piesne: slovenské, české, anglické, ľudovky", en: "everyday songs: Slovak, Czech, English, folk", open: true },
+  { id: "rozvrh", name: "Rozvrh", url: "https://rozvrh.dvoriste.xyz/", about: "zvonenie a rozvrhy hodín škôl na Slovensku", en: "school bells and timetables in Slovakia", open: true },
+  { id: "typegg-skoly", name: "TypeGG pre školy", url: "https://typegg.dvoriste.xyz/", about: "ukážka: cvičenia z učebnice písania v štýle TypeGG", en: "demo: typing textbook exercises in the style of TypeGG", open: true },
+  { id: "oata", name: "OATA písanie", url: "https://oata.dvoriste.xyz/", about: "ukážka pre učiteľky OATA: cvičenia z ADK, účet žiačky a učiteľky", en: "demo for the teachers of OATA: exercises from ADK, a student's and a teacher's account", open: true },
+  { id: "zeleznice", name: "Železnice sveta", url: "https://zeleznice.dvoriste.xyz/", about: "koľko tratí má svet, komu patria a čo keby slovenské prevzala firma", en: "the world's railways: how many, whose, and what if a company took over the Slovak ones", open: true },
+  { id: "langwhy", name: "langwhy", url: "https://langwhy.dev/", about: "prečo existuje každý programovací jazyk", en: "why every programming language exists", open: true },
+  { id: "spotrex", name: "SPOTREX demo", url: "https://spotrex.dvoriste.xyz/", about: "rozúčtovanie nanečisto (eSYST)", en: "cost allocation to try out (eSYST)", open: false },
+  { id: "esyst-social", name: "eSYST social", url: "https://esyst-social.dvoriste.xyz/", about: "príspevky eSYST na sociálne siete", en: "eSYST posts for social media", open: false },
+  { id: "rerun", name: "Rerun", url: "https://rerun.dvoriste.xyz/", about: "Weft a Prehľad dvora", en: "Weft and the yard overview", open: false },
+  { id: "streak", name: "Streak", url: "https://streak.dvoriste.xyz/", about: "streaky a denné zápisy dvoch ľudí", en: "streaks and daily entries of two people", open: false },
+  { id: "weft", name: "Weft", url: "https://weft.dvoriste.xyz/", about: "všetky chaty v jednom okne", en: "all chats in one window", open: true },
 ] as const;
 
 export type Site = (typeof SITES)[number];

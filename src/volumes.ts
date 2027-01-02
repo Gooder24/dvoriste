@@ -7,7 +7,7 @@ import type { Machine } from "./machines.ts";
 /** `own`: an external disk, listed on a line of its own. */
 export type Volume = { machine: string; name: string; used: number; size: number; own: boolean };
 
-const NAMES: Record<string, string> = { "/": "systém", "/home": "domov" };
+const NAMES: Record<string, string> = { "/": "system", "/home": "home" };
 const SMALL = 5e9; // /boot and the like
 
 export function volumes(machines: Pick<Machine, "id" | "disk" | "disks">[], scans: Pick<Scan, "machine" | "parts">[]): Volume[] {

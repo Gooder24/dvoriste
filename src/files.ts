@@ -7,7 +7,7 @@ export type Entry = { path: string; name: string; size: number; files: number; m
 export type FileHit = { machine: string; dir: string; name: string; size: number; mtime: number };
 
 export function makeFiles(path: string) {
-  const open = opener(path, "Zoznam súborov ešte nie je, prvý príde z Dellu.");
+  const open = opener(path, "The list of files is not here yet, the first one comes from dell.");
   const DIR = "path, name, size, files, mtime";
   const LIMIT = 300;
 

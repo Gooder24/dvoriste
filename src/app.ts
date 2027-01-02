@@ -1,14 +1,14 @@
-// The app Stroje (on x270 a window of its own: karchi-stroje in karchi-os): /stroje/zive with its parts, /stroje/disky
+// The app Fleet, in English (on x270 a window of its own: karchi-stroje in karchi-os): /stroje/zive with its parts, /stroje/disky
 // and the login. Its look follows Columbia, Ben Davis's fleet dashboard, and is not that of the rest of
 // dvoriste.xyz, so it has its own stylesheet (static/stroje.css) and fonts. src/client fills the pages in.
 import { line, type Line } from "./ikony.ts";
-import { bars, coverage, esc, pct, version, type Measured } from "./pages.ts";
+import { bars, esc, version, type Measured } from "./pages.ts";
 import { SITES, type Uptime } from "./sites.ts";
 
 const CSS_V = version("stroje.css");
 
 const head = (title: string) => `<!doctype html>
-<html lang="sk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,89 +29,99 @@ const ART = `<svg class="art" viewBox="0 0 610 92" aria-hidden="true"><path clas
 
 // Ctrl+1 to 7 open the parts in this order (src/client/spolocne.ts).
 const PARTS: readonly [id: string, name: string, title: string, icon: Line, href: string][] = [
-  ["prehlad", "Prehľad", "Prehľad strojov", "prehlad", "/stroje/zive#prehlad"],
-  ["zataz", "Záťaž", "Záťaž", "stroj", "/stroje/zive#zataz"],
-  ["procesy", "Procesy", "Procesy", "proces", "/stroje/zive#procesy"],
-  ["disky", "Disky", "Disky", "disk", "/stroje/disky"],
-  ["tokeny", "Tokeny", "Tokeny", "tokeny", "/stroje/zive#tokeny"],
+  ["prehlad", "Overview", "Fleet overview", "prehlad", "/stroje/zive#prehlad"],
+  ["zataz", "Load", "Load", "stroj", "/stroje/zive#zataz"],
+  ["procesy", "Processes", "Processes", "proces", "/stroje/zive#procesy"],
+  ["disky", "Storage", "Storage", "disk", "/stroje/disky"],
+  ["tokeny", "Tokens", "Tokens", "tokeny", "/stroje/zive#tokeny"],
   ["proxy", "Proxy", "Proxy", "proxy", "/stroje/zive#proxy"],
-  ["weby", "Weby", "Weby", "web", "/stroje/zive#weby"],
+  ["weby", "Websites", "Websites", "web", "/stroje/zive#weby"],
 ];
 const top = (now: string, user: string) => `<header class="bar"><div class="wrap">
-  <a class="brand" href="/stroje/zive">${LOGO}Stroje</a>
-  <nav id="tabs" aria-label="Časti">${PARTS.map(([id, name, title, icon, href], i) =>
+  <a class="brand" href="/stroje/zive">${LOGO}Fleet</a>
+  <nav id="tabs" aria-label="Parts">${PARTS.map(([id, name, title, icon, href], i) =>
     `<a href="${href}" data-part="${id}" data-title="${title}" title="Ctrl+${i + 1}"${id === now ? ` aria-current="page"` : ""}>${line(icon)}${name}</a>`).join("")}</nav>
-  <details class="menu"><summary aria-label="Účet" title="Účet">${line("ucet")}</summary><div>
+  <details class="menu"><summary aria-label="Account" title="Account">${line("ucet")}</summary><div>
     <p>${esc(user)}</p>
-    <a href="/stroje">Encyklopédia strojov</a>
-    <a href="/stroje/heslo">Zmeniť heslo</a>
-    <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
+    <a href="/stroje">Machine encyclopedia</a>
+    <a href="/stroje/heslo">Change password</a>
+    <form method="post" action="/stroje/odhlasenie"><button>Sign out</button></form>
   </div></details>
 </div></header>
 <div class="title wrap">${ART}
   <h1 id="title">${PARTS.find((p) => p[0] === now)![2]}</h1>
-  <p class="live"><span id="live" aria-live="polite">Načítavam</span><time id="stamp"></time><button type="button" id="reload" aria-label="Obnoviť" title="Obnoviť">${line("obnov")}</button></p>
+  <p class="live"><span id="live" aria-live="polite">Loading</span><time id="stamp"></time><button type="button" id="reload" aria-label="Refresh" title="Refresh">${line("obnov")}</button></p>
 </div>`;
 
+const pct = (x: number | null) => (x === null ? "–" : x >= 0.9995 ? "100%" : `${Math.floor(x * 1000) / 10}%`);
+/** What the strips and percentages cover, as coverage() in pages.ts says it in Slovak. */
+function coverage({ up, first, from }: Measured) {
+  const last = Math.max(0, ...up.map((u) => u.checked ?? 0));
+  const starts = [...first.values()];
+  if (!last || !starts.length) return "The first check comes in a moment.";
+  const since = Math.min(...starts), at = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t * 1000).toLocaleString("en-GB", { ...o, timeZone: "Europe/Bratislava" });
+  const gaps = up.some((u) => u.days.some((d) => d === null));
+  return `${since > from ? `Measured since ${at(since, { day: "numeric", month: "short", year: "numeric" })}.` : "Uptime in the last 30 days."} Each strip is one day${gaps ? ", dark days were not measured" : ""}. Last check at ${at(last, { hour: "2-digit", minute: "2-digit" })}.`;
+}
 function siteRow(u: Uptime) {
   const s = SITES.find((x) => x.id === u.id)!;
-  const [cls, label] = u.up === null ? ["", "nemerané"] : u.up ? ["ok", "beží"] : ["bad", "nedostupná"];
-  return `<li><span class="name"><a href="${esc(s.url)}">${esc(s.name)}${line("von")}</a><small>${esc(s.about)}</small></span><span class="state ${cls}">${label}</span><span class="days" aria-hidden="true">${bars(u)}</span><span class="v">${pct(u.pct30)}</span></li>`;
+  const [cls, label] = u.up === null ? ["", "not measured"] : u.up ? ["ok", "online"] : ["bad", "offline"];
+  return `<li><span class="name"><a href="${esc(s.url)}">${esc(s.name)}${line("von")}</a><small>${esc(s.en)}</small></span><span class="state ${cls}">${label}</span><span class="days" aria-hidden="true">${bars(u)}</span><span class="v">${pct(u.pct30)}</span></li>`;
 }
 
 export function stroje(m: Measured, user: string) {
   const known = m.up.filter((u) => u.up !== null);
   const up = known.filter((u) => u.up).length;
-  return `${head("Stroje – Karchi")}
+  return `${head("Fleet – Karchi")}
 ${top("prehlad", user)}
 <main class="wrap">
 <div data-tab="prehlad">
   <div class="stats" id="stats"></div>
   <div class="cols">
-    <section id="chart" aria-label="Zaťaženie za poslednú hodinu"><p class="hint">Načítavam zaťaženie…</p></section>
+    <section id="chart" aria-label="Load in the last hour"><p class="hint">Loading…</p></section>
     <section aria-labelledby="h-pozor">
-      <h2 id="h-pozor">Vyžaduje pozornosť <span class="n" id="alerts-n"></span></h2>
+      <h2 id="h-pozor">Needs attention <span class="n" id="alerts-n"></span></h2>
       <ul class="rows alerts" id="alerts" aria-live="polite"></ul>
     </section>
   </div>
-  <ul class="rows jobs" id="jobs" aria-label="Ťažké úlohy na asuse" hidden></ul>
+  <ul class="rows jobs" id="jobs" aria-label="Heavy jobs on asus" hidden></ul>
   <section aria-labelledby="h-sluzby">
-    <h2 id="h-sluzby">Služby</h2>
+    <h2 id="h-sluzby">Services</h2>
     <ul class="rows services" id="services"></ul>
   </section>
 </div>
 <div data-tab="zataz" hidden>
   <section aria-labelledby="h-stroje">
-    <div class="tools"><h2 id="h-stroje">Stroje</h2>
-      <div class="seg" role="group" aria-label="Čo ukázať" id="views"><button type="button" data-view="teraz" aria-pressed="true">Teraz</button><button type="button" data-view="maxima" aria-pressed="false">Maximá za 24 h</button><button type="button" data-view="system" aria-pressed="false">Systém</button></div></div>
+    <div class="tools"><h2 id="h-stroje">Machines</h2>
+      <div class="seg" role="group" aria-label="What to show" id="views"><button type="button" data-view="teraz" aria-pressed="true">Now</button><button type="button" data-view="maxima" aria-pressed="false">24 h peaks</button><button type="button" data-view="system" aria-pressed="false">System</button></div></div>
     <div class="scroll" id="machines"></div>
   </section>
   <section aria-labelledby="h-hodina">
-    <div class="tools"><h2 id="h-hodina">Procesor za poslednú hodinu</h2><p class="scale" aria-hidden="true">voľný <i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i> vyťažený</p></div>
+    <div class="tools"><h2 id="h-hodina">CPU in the last hour</h2><p class="scale" aria-hidden="true">idle <i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i> busy</p></div>
     <div id="heat"></div>
   </section>
 </div>
 <div data-tab="procesy" hidden>
   <div class="stats" id="procs-stats"></div>
   <section aria-labelledby="h-procesy">
-    <div class="tools"><h2 id="h-procesy">Podľa strojov</h2><nav class="seg" id="procs-nav" aria-label="Skočiť na stroj"></nav></div>
-    <p class="hint" id="procs-sum">Načítavam procesy…</p>
+    <div class="tools"><h2 id="h-procesy">By machine</h2><nav class="seg" id="procs-nav" aria-label="Jump to a machine"></nav></div>
+    <p class="hint" id="procs-sum">Loading…</p>
     <div id="procs"></div>
   </section>
 </div>
 <div data-tab="tokeny" hidden>
-  <div class="tools first"><div class="seg" role="group" aria-label="Obdobie"><button type="button" data-days="7" aria-pressed="true">7 dní</button><button type="button" data-days="30" aria-pressed="false">30 dní</button></div></div>
-  <div id="tokens"><p class="hint">Načítavam spotrebu…</p></div>
+  <div class="tools first"><div class="seg" role="group" aria-label="Period"><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="30" aria-pressed="false">30 days</button></div></div>
+  <div id="tokens"><p class="hint">Loading…</p></div>
 </div>
 <div data-tab="proxy" hidden>
   <div id="h-ai"></div>
-  <div id="accounts"><p class="hint">Načítavam stav proxy…</p></div>
+  <div id="accounts"><p class="hint">Loading…</p></div>
 </div>
 <div data-tab="weby" hidden>
-  <div class="stats two"><div class="stat"><h3>${line("web")}Weby</h3><p class="big">${up}<small>/ ${known.length}</small></p><p class="sub">beží teraz</p><span class="ticks">${known.map((u) => `<i class="${u.up ? "ok" : "bad"}"></i>`).join("")}</span></div>
-  <p class="hint">${esc(coverage(m, SITES.map((s) => s.id)))}</p></div>
+  <div class="stats two"><div class="stat"><h3>${line("web")}Websites</h3><p class="big">${up}<small>/ ${known.length}</small></p><p class="sub">online now</p><span class="ticks">${known.map((u) => `<i class="${u.up ? "ok" : "bad"}"></i>`).join("")}</span></div>
+  <p class="hint">${esc(coverage(m))}</p></div>
   <section aria-labelledby="h-vsetky">
-    <h2 id="h-vsetky">Všetky stránky</h2>
+    <h2 id="h-vsetky">All sites</h2>
     <ul class="rows sites">${SITES.map((s) => siteRow(m.up.find((u) => u.id === s.id)!)).join("")}</ul>
   </section>
 </div>
@@ -123,26 +133,26 @@ ${top("prehlad", user)}
 
 // What fills the disks of the machines and a search over every file name; src/client/disky.ts fills it in.
 export function disky(user: string) {
-  return `${head("Disky – Karchi")}
+  return `${head("Fleet: Storage – Karchi")}
 ${top("disky", user)}
 <main class="wrap">
   <form class="fsearch" role="search" id="search">
-    ${line("hladaj")}<input id="q" name="q" type="search" aria-label="Hľadaj súbor alebo priečinok na všetkých strojoch" placeholder="Hľadaj súbor alebo priečinok na všetkých strojoch" autocomplete="off" spellcheck="false" autofocus><kbd>Ctrl+K</kbd>
+    ${line("hladaj")}<input id="q" name="q" type="search" aria-label="Search for a file or folder on all machines" placeholder="Search for a file or folder on all machines" autocomplete="off" spellcheck="false" autofocus><kbd>Ctrl+K</kbd>
   </form>
   <div id="hits" aria-live="polite"></div>
   <div id="view">
     <div id="total"></div>
-    <div class="tools under"><nav class="under" id="filter" aria-label="Ktoré stroje"></nav>
-      <label>Zoradiť <select id="sort"><option value="plne">Najplnejšie</option><option value="volne">Najmenej voľného</option><option value="meno">Podľa mena</option></select></label></div>
+    <div class="tools under"><nav class="under" id="filter" aria-label="Which machines"></nav>
+      <label>Sort by <select id="sort"><option value="plne">Fullest</option><option value="volne">Least free</option><option value="meno">Name</option></select></label></div>
     <div id="disks"></div>
     <section id="machine"></section>
     <div class="cards">
-      <section class="card" aria-labelledby="h-casti"><h2 id="h-casti">Čo zaberá miesto</h2><div id="parts"></div></section>
-      <section class="card" aria-labelledby="h-subory"><h2 id="h-subory">Najväčšie súbory</h2><div id="biggest"></div></section>
+      <section class="card" aria-labelledby="h-casti"><h2 id="h-casti">What takes up space</h2><div id="parts"></div></section>
+      <section class="card" aria-labelledby="h-subory"><h2 id="h-subory">Biggest files</h2><div id="biggest"></div></section>
     </div>
     <section aria-labelledby="h-priecinky">
-      <h2 id="h-priecinky">Priečinky</h2>
-      <nav class="crumbs" id="crumbs" aria-label="Cesta"></nav>
+      <h2 id="h-priecinky">Folders</h2>
+      <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
       <div id="folder"></div>
     </section>
   </div>
@@ -154,7 +164,7 @@ ${top("disky", user)}
 }
 
 const plain = (title: string, intro: string, body: string) => `${head(`${title} – Karchi`)}
-<header class="bar"><div class="wrap"><a class="brand" href="/stroje">${LOGO}Stroje</a></div></header>
+<header class="bar"><div class="wrap"><a class="brand" href="/stroje">${LOGO}Fleet</a></div></header>
 <div class="title wrap">${ART}<h1>${title}</h1></div>
 <main class="wrap">
   <p class="hint">${intro}</p>
@@ -166,30 +176,30 @@ const wrong = (error: string) => (error ? `<p class="error" role="alert">${esc(e
 
 // The login form of /stroje/zive and /stroje/disky (`disky`: where to go after it); `error` is shown above it after a failed try.
 export function prihlasenie(error = "", disky = false) {
-  return plain("Prihlásenie", "Zaťaženie, procesy a súbory strojov vidí len Karchi.", `<form class="login" method="post" action="/stroje/prihlasenie${disky ? "?kam=disky" : ""}">
+  return plain("Sign in", "Only Karchi can see the load, processes and files of the machines.", `<form class="login" method="post" action="/stroje/prihlasenie${disky ? "?kam=disky" : ""}">
     ${wrong(error)}
-    <label for="meno">Meno</label>
+    <label for="meno">Name</label>
     <input id="meno" name="meno" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-    <label for="heslo">Heslo</label>
+    <label for="heslo">Password</label>
     <input id="heslo" name="heslo" type="password" autocomplete="current-password" required>
-    <button>Prihlásiť</button>
+    <button>Sign in</button>
   </form>`);
 }
 
 // New name and password. `needOld`: the visitor is signed in over the internet and must give the current password;
 // from the tailnet it is not asked (first setup, forgotten password).
 export function heslo({ name, needOld, error = "", done = false }: { name: string; needOld: boolean; error?: string; done?: boolean }) {
-  if (done) return plain("Heslo", `Uložené. Prihlás sa na <a href="https://dvoriste.xyz/stroje/zive">dvoriste.xyz/stroje/zive</a> menom ${esc(name)}.`, "");
-  return plain("Heslo", needOld ? "Nové meno a heslo do appky Stroje. Všade inde ťa to odhlási." : "Nastavenie z tvojho stroja cez Tailscale, staré heslo netreba. Všade ťa to odhlási.", `<form class="login" method="post" action="/stroje/heslo">
+  if (done) return plain("Password", `Saved. Sign in at <a href="https://dvoriste.xyz/stroje/zive">dvoriste.xyz/stroje/zive</a> as ${esc(name)}.`, "");
+  return plain("Password", needOld ? "New name and password for Fleet. It signs you out everywhere else." : "You are on your own machine over Tailscale, so the old password is not needed. It signs you out everywhere.", `<form class="login" method="post" action="/stroje/heslo">
     ${wrong(error)}
-    <label for="meno">Meno</label>
+    <label for="meno">Name</label>
     <input id="meno" name="meno" value="${esc(name)}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-    ${needOld ? `<label for="stare">Súčasné heslo</label>
+    ${needOld ? `<label for="stare">Current password</label>
     <input id="stare" name="stare" type="password" autocomplete="current-password" required>` : ""}
-    <label for="nove">Nové heslo</label>
+    <label for="nove">New password</label>
     <input id="nove" name="nove" type="password" autocomplete="new-password" minlength="8" required>
-    <label for="znova">Nové heslo znova</label>
+    <label for="znova">New password again</label>
     <input id="znova" name="znova" type="password" autocomplete="new-password" minlength="8" required>
-    <button>Uložiť</button>
+    <button>Save</button>
   </form>`);
 }

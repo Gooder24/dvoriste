@@ -31,12 +31,12 @@ export function getJson(url: string): Promise<unknown> {
 
 export const ORDER = ["asus", "dell", "e540", "hp", "x270", "vps"] as const;
 const ABOUT: Record<(typeof ORDER)[number], string> = {
-  asus: "ťažké buildy, Weft, agenti",
-  dell: "T3, vývoj spevníka",
-  e540: "T3, agenti",
-  hp: "hosting webov",
-  x270: "Karchiho notebook",
-  vps: "ostrý SPOTREX",
+  asus: "heavy builds, Weft, agents",
+  dell: "T3, songbook development",
+  e540: "T3, agents",
+  hp: "web hosting",
+  x270: "Karchi's laptop",
+  vps: "live SPOTREX",
 };
 
 type Host = {

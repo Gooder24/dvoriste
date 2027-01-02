@@ -33,49 +33,49 @@ test("nothing wrong gives an empty list, also with a sleeping x270", () => {
 
 test("a machine is reported only after three silent minutes", () => {
   assert.deepEqual(said(run({ hosts: { dell: host({ offline: true, seen: NOW / 1000 - 60 }) } })), []);
-  assert.deepEqual(said(run({ hosts: { dell: host({ offline: true, seen: NOW / 1000 - 600 }) } })), ["dell: stroj je nedostupný"]);
-  assert.deepEqual(said(run({ hosts: { e540: { offline: true } } })), ["e540: stroj je nedostupný"]);
+  assert.deepEqual(said(run({ hosts: { dell: host({ offline: true, seen: NOW / 1000 - 600 }) } })), ["dell: the machine is offline"]);
+  assert.deepEqual(said(run({ hosts: { e540: { offline: true } } })), ["e540: the machine is offline"]);
 });
 
 test("vps is unknown, not broken, while x270 it is measured through sleeps", () => {
   const off = host({ offline: true, seen: NOW / 1000 - 600 });
   assert.equal(stateOf("vps", { vps: off, x270: off } as never), "unknown");
   assert.deepEqual(run({ hosts: { vps: off, x270: off } }), []);
-  assert.deepEqual(said(run({ hosts: { vps: off } })), ["vps: stroj je nedostupný"]);
+  assert.deepEqual(said(run({ hosts: { vps: off } })), ["vps: the machine is offline"]);
 });
 
 test("disks: over 85 %, under 10 GB free, and under 3 GB on hp", () => {
   const disk = (id: string, used: number, size: number) => run({ hosts: { [id]: host({ disk: [used * GB, size * GB] }) } });
   assert.equal(disk("asus", 85, 100).length, 0);
-  assert.deepEqual(disk("asus", 86, 100).map((a) => [a.level, a.text]), [["some", "systémový disk je plný na 86 %"]]);
+  assert.deepEqual(disk("asus", 86, 100).map((a) => [a.level, a.text]), [["some", "system disk is 86% full"]]);
   assert.equal(disk("asus", 465, 477)[0]?.level, "bad");
-  assert.deepEqual(disk("asus", 31, 40).map((a) => [a.level, a.text]), [["bad", "na systémovom disku je málo miesta"]]);
+  assert.deepEqual(disk("asus", 31, 40).map((a) => [a.level, a.text]), [["bad", "system disk is low on space"]]);
   assert.equal(disk("hp", 31, 40).length, 0);
   assert.equal(disk("hp", 38, 40)[0]?.level, "bad");
-  assert.deepEqual(said(run({ hosts: { asus: host({ disks: [{ name: "Hitachi", used: 95 * GB, size: 100 * GB }] }) } })), ["asus: disk Hitachi je plný na 95 %"]);
+  assert.deepEqual(said(run({ hosts: { asus: host({ disks: [{ name: "Hitachi", used: 95 * GB, size: 100 * GB }] }) } })), ["asus: disk Hitachi is 95% full"]);
 });
 
 test("RAM over 90 %", () => {
   assert.equal(run({ hosts: { hp: host({ mem: [90, 100] }) } }).length, 0);
-  assert.deepEqual(said(run({ hosts: { hp: host({ mem: [91, 100] }) } })), ["hp: RAM je plná na 91 %"]);
+  assert.deepEqual(said(run({ hosts: { hp: host({ mem: [91, 100] }) } })), ["hp: RAM is 91% full"]);
 });
 
 test("failed processes are one row per machine, the latest first, without a machine that does not answer", () => {
   const p = (device: string, name: string, last_run = "", status = "chyba") => ({ device, name, status, last_run });
   const r = run({ procs: [p("asus", "stará", "2026-11-01T00:00:00Z"), p("asus", "nová", "2026-12-22T00:00:00Z"), p("asus", "c"), p("asus", "d"), p("hp", "ok", "", "beží"), p("x270", "x")], offline: ["x270"] });
-  assert.deepEqual(r.map((a) => [a.machine, a.text, a.detail, a.to]), [["asus", "4 procesy s chybou", "nová, stará, c a 1 ďalší", "p-asus"]]);
+  assert.deepEqual(r.map((a) => [a.machine, a.text, a.detail, a.to]), [["asus", "4 processes failed", "nová, stará, c and 1 more", "p-asus"]]);
 });
 
 test("web backup after 36 hours, file scan after 48", () => {
   assert.equal(run({ backup: 35 }).length, 0);
-  assert.deepEqual(said(run({ backup: 37 })), ["hp: nočná záloha webov neprišla"]);
-  assert.deepEqual(said(run({ backup: null })), ["hp: nočná záloha webov chýba"]);
+  assert.deepEqual(said(run({ backup: 37 })), ["hp: the nightly web backup did not come"]);
+  assert.deepEqual(said(run({ backup: null })), ["hp: the nightly web backup is missing"]);
   assert.equal(run({ scans: 47 }).length, 0);
-  assert.deepEqual(said(run({ scans: 49 })), ["dell: zber súborov nebeží"]);
+  assert.deepEqual(said(run({ scans: 49 })), ["dell: the file scan is not running"]);
 });
 
 test("proxy that does not answer and accounts in trouble, errors before warnings", () => {
-  assert.deepEqual(said(run({ proxy: { ...PROXY, reachable: false, problem: "neodpovedá" } })), ["asus: CLIProxyAPI nefunguje"]);
+  assert.deepEqual(said(run({ proxy: { ...PROXY, reachable: false, problem: "neodpovedá" } })), ["asus: CLIProxyAPI is down"]);
   const accounts = ["limit", "expirovaný", "chyba", "vypnutý", "ok"].map((state) => ({ provider: "Codex", account: "Môj", state, limits: [] }));
   assert.deepEqual(run({ proxy: { ...PROXY, accounts } }).map((a) => a.level), ["bad", "bad", "some"]);
 });

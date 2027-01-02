@@ -8,6 +8,7 @@ import { emblem, line, plate, type Line } from "../ikony.ts";
 import type { Job, Machine, Usage } from "../machines.ts";
 import type { Proc, Procs } from "../processes.ts";
 import type { Volume } from "../volumes.ts";
+import { english, schedule } from "../words.ts";
 import { $, esc, gauge, getJson, live, percent, ring, showPart, size, stat } from "./spolocne.ts";
 
 const ORDER_IDS = ["asus", "dell", "e540", "hp", "x270", "vps"];
@@ -30,18 +31,18 @@ function since(s: number | null) {
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`;
 }
-const ago = (t: number) => (Date.now() - t < 60_000 ? "práve teraz" : `pred ${span(Date.now() - t)}`);
-const stampOf = (t: number) => new Date(t).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-const clockOf = (t: number) => new Date(t).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
-const plural = (n: number, one: string, few: string, many: string) => `${n.toLocaleString("sk-SK")} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
-const num = (x: number, digits = 1) => x.toLocaleString("sk-SK", { maximumFractionDigits: digits });
+const ago = (t: number) => (Date.now() - t < 60_000 ? "just now" : `${span(Date.now() - t)} ago`);
+const stampOf = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const clockOf = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const num = (x: number, digits = 1) => x.toLocaleString("en-GB", { maximumFractionDigits: digits });
 /** The buttons of a switch; `attr` is the data- attribute its click handler reads. */
 const press = (all: string, on: (b: HTMLElement) => boolean) => { for (const b of document.querySelectorAll<HTMLElement>(all)) b.setAttribute("aria-pressed", String(on(b))); };
 
-const AWAY: Record<string, string> = { offline: "neodpovedá", asleep: "spí alebo je vypnutý", unknown: "nepoznám" };
-const away = (m: Machine) => (m.id === "vps" && m.state === "unknown" ? "meria sa cez x270, ktorý spí" : AWAY[m.state] ?? "");
+const AWAY: Record<string, string> = { offline: "not answering", asleep: "asleep or turned off", unknown: "unknown" };
+const away = (m: Machine) => (m.id === "vps" && m.state === "unknown" ? "measured through x270, which is asleep" : AWAY[m.state] ?? "");
 /** The same in the narrow column of the table, with the time it is known from. */
-const AWAY_SINCE: Record<string, string> = { offline: "neodpovedá od", asleep: "spí od", unknown: "nemeraný od" };
+const AWAY_SINCE: Record<string, string> = { offline: "not answering since", asleep: "asleep since", unknown: "not measured since" };
 const DOT: Record<string, string> = { ok: "ok", offline: "bad" };
 
 type Overview = {
@@ -53,7 +54,7 @@ let ai: Ai | null = null;
 let procs: Procs | null = null;
 let usage: Usage = {};
 
-// ---- Prehľad ----
+// ---- Overview ----
 
 function renderStats() {
   if (!now) return;
@@ -66,13 +67,13 @@ function renderStats() {
   const days = ai?.tokens?.days.slice(-7) ?? [];
   const today = days.at(-1);
   const top = Math.max(1, ...days.map(fresh));
-  const [tok, word] = today ? big(fresh(today)).split(" ") : ["–", ""];
+  const [, tok, word] = /^([\d.,]+)(.*)$/.exec(today ? big(fresh(today)) : "") ?? ["", "–", ""];
   paint("stats", [
-    stat({ icon: "stroj", name: "Stroje", big: String(on), unit: `/ ${now.machines.length}`, sub: off.length ? `${off.map((m) => m.id).join(", ")}: ${off.length === 1 ? away(off[0]!) : "bez odpovede"}` : "všetky odpovedajú",
+    stat({ icon: "stroj", name: "Machines", big: String(on), unit: `/ ${now.machines.length}`, sub: off.length ? `${off.map((m) => m.id).join(", ")}: ${off.length === 1 ? away(off[0]!) : "no answer"}` : "all of them answer",
       right: `<span class="ticks">${now.machines.map((m) => `<i class="${DOT[m.state] ?? ""}"></i>`).join("")}</span>` }),
-    stat({ icon: "proces", name: "Procesy", big: runs === undefined ? "–" : String(runs), unit: procs ? `/ ${procs.rows.length}` : "", sub: procs ? `beží, ${failed ? `${failed} s chybou` : "žiadny s chybou"}` : "načítavam", right: procs ? ring(runs! / (procs.rows.length || 1), "ok") : "" }),
-    stat({ icon: "disk", name: "Voľné miesto", big: free ?? "–", unit, sub: `z ${size(all)} na všetkých diskoch`, right: ring(all ? used / all : 0) }),
-    stat({ icon: "tokeny", name: "Tokeny dnes", big: tok!, unit: word, sub: today ? plural(today.sessions, "relácia", "relácie", "relácií") : "načítavam",
+    stat({ icon: "proces", name: "Processes", big: runs === undefined ? "–" : String(runs), unit: procs ? `/ ${procs.rows.length}` : "", sub: procs ? `running, ${failed || "none"} failed` : "loading", right: procs ? ring(runs! / (procs.rows.length || 1), "ok") : "" }),
+    stat({ icon: "disk", name: "Free space", big: free ?? "–", unit, sub: `of ${size(all)} on all disks`, right: ring(all ? used / all : 0) }),
+    stat({ icon: "tokeny", name: "Tokens today", big: tok!, unit: word, sub: today ? plural(today.sessions, "session") : "loading",
       right: days.length ? `<span class="ticks bars7">${days.map((d) => `<i style="height:${Math.max(6, Math.round((fresh(d) / top) * 100))}%"></i>`).join("")}</span>` : "" }),
   ].join(""));
 }
@@ -90,13 +91,13 @@ function renderChart() {
   const mem = m.mem?.[1] ?? 0;
   const rows = Array.from({ length: 60 }, (_, i) => by.get(last - 59 + i));
   const top = rows.reduce<[number, number | null, number] | undefined>((a, r) => (r && (r[1] ?? -1) > (a?.[1] ?? -1) ? r : a), undefined);
-  const bars = rows.map((r, i) => `<span title="${r ? esc(`${clockOf(r[0] * 60_000)}: procesor ${r[1] === null ? "–" : `${num(r[1], 0)} %`}, RAM ${gb(r[2])} GB`) : `${clockOf((last - 59 + i) * 60_000)}: bez merania`}"><i style="height:${r?.[1] ?? 0}%"></i><i style="height:${r && mem ? (r[2] / mem) * 100 : 0}%"></i></span>`).join("");
+  const bars = rows.map((r, i) => `<span title="${r ? esc(`${clockOf(r[0] * 60_000)}: CPU ${r[1] === null ? "–" : `${num(r[1], 0)}%`}, RAM ${gb(r[2])} GB`) : `${clockOf((last - 59 + i) * 60_000)}: not measured`}"><i style="height:${r?.[1] ?? 0}%"></i><i style="height:${r && mem ? (r[2] / mem) * 100 : 0}%"></i></span>`).join("");
   const p = m.peak;
-  paint("chart", `<div class="tools"><h2>Zaťaženie</h2><div class="seg" role="group" aria-label="Stroj">${now.machines.map((x) => `<button type="button" data-chart="${x.id}" aria-pressed="${x === m}">${esc(x.id)}</button>`).join("")}</div></div>
-    <p class="legend"><span class="g">Procesor <b>${m.state !== "ok" || m.cpu === null ? "–" : `${num(m.cpu, 0)} %`}</b></span><span class="b">RAM <b>${m.state !== "ok" || !m.mem ? "–" : `${gb(m.mem[0])} GB`}</b></span></p>
-    <div class="pairs" role="img" aria-label="Procesor a RAM stroja ${esc(m.id)} po minútach za poslednú hodinu${top ? `, procesor najviac ${num(top[1]!, 0)} % o ${clockOf(top[0] * 60_000)}` : ""}">${bars}</div>
-    <p class="ends"><span>pred hodinou</span><span>${top ? `najviac ${num(top[1]!, 0)} % o ${clockOf(top[0] * 60_000)}` : "za poslednú hodinu bez merania"}</span><span>teraz</span></p>
-    <p class="legend small">${p ? `Najviac za 24 h <span class="g">Procesor <b>${p.cpu ? `${num(p.cpu.value, 0)} %` : "–"}</b></span><span class="b">RAM <b>${p.mem ? `${gb(p.mem.value)} GB` : "–"}</b></span>` : ""}</p>
+  paint("chart", `<div class="tools"><h2>Load</h2><div class="seg" role="group" aria-label="Machine">${now.machines.map((x) => `<button type="button" data-chart="${x.id}" aria-pressed="${x === m}">${esc(x.id)}</button>`).join("")}</div></div>
+    <p class="legend"><span class="g">CPU <b>${m.state !== "ok" || m.cpu === null ? "–" : `${num(m.cpu, 0)}%`}</b></span><span class="b">RAM <b>${m.state !== "ok" || !m.mem ? "–" : `${gb(m.mem[0])} GB`}</b></span></p>
+    <div class="pairs" role="img" aria-label="CPU and RAM of ${esc(m.id)} in each minute of the last hour${top ? `, CPU at most ${num(top[1]!, 0)}% at ${clockOf(top[0] * 60_000)}` : ""}">${bars}</div>
+    <p class="ends"><span>an hour ago</span><span>${top ? `peak ${num(top[1]!, 0)}% at ${clockOf(top[0] * 60_000)}` : "not measured in the last hour"}</span><span>now</span></p>
+    <p class="legend small">${p ? `24 h peak <span class="g">CPU <b>${p.cpu ? `${num(p.cpu.value, 0)}%` : "–"}</b></span><span class="b">RAM <b>${p.mem ? `${gb(p.mem.value)} GB` : "–"}</b></span>` : ""}</p>
     <p class="foot"><span>${esc(m.id)}, ${esc(m.about)}</span><span>${m.state !== "ok" ? esc(away(m)) : m.temp ? `${Math.round(m.temp)} °C` : ""}</span></p>`);
 }
 $("#chart").addEventListener("click", (e) => {
@@ -118,7 +119,7 @@ function alertRow(a: Alert) {
 
 function jobRow(j: Job, threads: number) {
   const part = j.cpu / (threads * 100);
-  return `<li>${line("uloha")}<b>${esc(j.name)}</b><span class="mono">beží ${j.seconds < 60 ? `${j.seconds} s` : since(j.seconds)}</span>${gauge(part, "ok")}<span class="mono v">procesor ${percent(part)}, RAM ${gb(j.mem)} GB</span></li>`;
+  return `<li>${line("uloha")}<b>${esc(j.name)}</b><span class="mono">running ${j.seconds < 60 ? `${j.seconds} s` : since(j.seconds)}</span>${gauge(part, "ok")}<span class="mono v">CPU ${percent(part)}, RAM ${gb(j.mem)} GB</span></li>`;
 }
 
 function renderServices() {
@@ -131,23 +132,23 @@ function renderServices() {
   const week = t?.windows["7"];
   const late = backup === null || now.at - backup > 36 * 3_600_000;
   paint("services", [
-    row("web", "Weby", "#weby", !sites.all ? ["", "nemerané"] : sites.up === sites.all ? ["ok", "v poriadku"] : ["bad", "výpadok"], `${sites.up} / ${sites.all}`, "beží", "Dostupnosť", sites.at),
-    row("proxy", "Proxy", "#proxy", !p ? ["", "nepoznám"] : !p.reachable ? ["bad", "nefunguje"] : good < p.accounts.length ? ["some", "účet má problém"] : ["ok", "v poriadku"], p ? `${good} / ${p.accounts.length}` : "–", "účtov v poriadku", "Účty a limity", ai?.at ?? null),
-    row("tokeny", "Tokeny", "#tokeny", week ? ["ok", "zbierajú sa"] : ["", "načítavam"], week ? big(fresh(week)) : "–", "za 7 dní", "Modely a projekty", t ? Math.max(0, ...t.sources.map((s) => s.at)) : null),
-    row("disk", "Disky", "/stroje/disky", scanned ? ["ok", "zmerané"] : ["", "nezmerané"], size(now.volumes.reduce((a, v) => a + v.used, 0)), "obsadených", "Súbory a priečinky", scanned),
-    row("zaloha", "Záloha webov", "#p-hp", late ? ["bad", backup === null ? "chýba" : "mešká"] : ["ok", "v poriadku"], backup === null ? "–" : stampOf(backup), "posledná", "Procesy na hp", backup),
+    row("web", "Websites", "#weby", !sites.all ? ["", "not measured"] : sites.up === sites.all ? ["ok", "healthy"] : ["bad", "outage"], `${sites.up} / ${sites.all}`, "online", "Uptime", sites.at),
+    row("proxy", "Proxy", "#proxy", !p ? ["", "unknown"] : !p.reachable ? ["bad", "down"] : good < p.accounts.length ? ["some", "account trouble"] : ["ok", "healthy"], p ? `${good} / ${p.accounts.length}` : "–", "accounts healthy", "Accounts and limits", ai?.at ?? null),
+    row("tokeny", "Tokens", "#tokeny", week ? ["ok", "collecting"] : ["", "loading"], week ? big(fresh(week)) : "–", "in 7 days", "Models and projects", t ? Math.max(0, ...t.sources.map((s) => s.at)) : null),
+    row("disk", "Storage", "/stroje/disky", scanned ? ["ok", "scanned"] : ["", "not scanned"], size(now.volumes.reduce((a, v) => a + v.used, 0)), "used", "Files and folders", scanned),
+    row("zaloha", "Web backup", "#p-hp", late ? ["bad", backup === null ? "missing" : "late"] : ["ok", "healthy"], backup === null ? "–" : stampOf(backup), "last one", "Processes on hp", backup),
   ].join(""));
 }
 
-// ---- Záťaž ----
+// ---- Load ----
 
 let view = "teraz";
 function renderMachines() {
   if (!now) return;
   const HEAD: Record<string, string[]> = {
-    teraz: ["Stroj", "Procesor", "RAM", "Disk", "Teplota"],
-    maxima: ["Stroj", "Procesor najviac", "Kedy", "RAM najviac", "Kedy"],
-    system: ["Stroj", "Systém", "Procesor", "Beží", "Záťaž", "Batéria"],
+    teraz: ["Machine", "CPU", "RAM", "Storage", "Temperature"],
+    maxima: ["Machine", "CPU peak", "When", "RAM peak", "When"],
+    system: ["Machine", "System", "CPU", "Uptime", "Load", "Battery"],
   };
   const rows = now.machines.map((m) => {
     const name = `<th scope="row">${plate(m.id)}<span><b>${esc(m.id)}</b><small class="${DOT[m.state] ?? ""}">${m.state === "ok" ? esc(m.about) : m.seen ? `${AWAY_SINCE[m.state]} ${stampOf(m.seen)}` : esc(away(m))}</small></span></th>`;
@@ -157,12 +158,12 @@ function renderMachines() {
     const used = mine.reduce((a, v) => a + v.used, 0), all = mine.reduce((a, v) => a + v.size, 0);
     const worst = mine.map((v) => diskLevel(m.id, v.used, v.size)).sort((a, b) => "bad some ok".indexOf(a) - "bad some ok".indexOf(b))[0] ?? "";
     const none = `<td class="none">–</td>`;
-    const disk = all ? bar(used / all, worst, `${size(used)} <small>z ${size(all)}</small>`) : none;
+    const disk = all ? bar(used / all, worst, `${size(used)} <small>of ${size(all)}</small>`) : none;
     const cells = view === "teraz"
-      ? (ok ? bar(m.cpu === null ? null : m.cpu / 100, level(m.cpu === null ? null : m.cpu / 100), m.cpu === null ? "–" : `${num(m.cpu, 0)} %`) + (m.mem ? bar(m.mem[0] / m.mem[1], level(m.mem[0] / m.mem[1]), `${gb(m.mem[0])} GB <small>z ${gb(m.mem[1])} GB</small>`) : none) : none + none) + disk + (ok && m.temp ? `<td>${Math.round(m.temp)} °C</td>` : none)
+      ? (ok ? bar(m.cpu === null ? null : m.cpu / 100, level(m.cpu === null ? null : m.cpu / 100), m.cpu === null ? "–" : `${num(m.cpu, 0)}%`) + (m.mem ? bar(m.mem[0] / m.mem[1], level(m.mem[0] / m.mem[1]), `${gb(m.mem[0])} GB <small>of ${gb(m.mem[1])} GB</small>`) : none) : none + none) + disk + (ok && m.temp ? `<td>${Math.round(m.temp)} °C</td>` : none)
       : view === "maxima"
-        ? (p?.cpu ? `${bar(p.cpu.value / 100, level(p.cpu.value / 100), `${num(p.cpu.value)} %`)}<td>${stampOf(p.cpu.at)}</td>` : none + none) + (p?.mem && m.mem ? `${bar(p.mem.value / m.mem[1], level(p.mem.value / m.mem[1]), `${gb(p.mem.value)} GB`)}<td>${stampOf(p.mem.at)}</td>` : none + none)
-        : `<td>${esc(m.os ?? "–")}</td><td class="wide">${esc((m.cpu_model ?? "–").replace(/\((R|TM)\)/g, "").replace(/\bCPU\b|@.*$/g, "").replace(/\s+/g, " ").trim())}${m.threads ? ` <small>${plural(m.threads, "vlákno", "vlákna", "vlákien")}</small>` : ""}</td>${ok ? `<td>${since(m.uptime)}</td><td>${m.load ? num(m.load[0]) : "–"}</td>` : none + none}<td>${ok && m.battery ? `${m.battery.percent} %` : "–"}</td>`;
+        ? (p?.cpu ? `${bar(p.cpu.value / 100, level(p.cpu.value / 100), `${num(p.cpu.value)}%`)}<td>${stampOf(p.cpu.at)}</td>` : none + none) + (p?.mem && m.mem ? `${bar(p.mem.value / m.mem[1], level(p.mem.value / m.mem[1]), `${gb(p.mem.value)} GB`)}<td>${stampOf(p.mem.at)}</td>` : none + none)
+        : `<td>${esc(m.os ?? "–")}</td><td class="wide">${esc((m.cpu_model ?? "–").replace(/\((R|TM)\)/g, "").replace(/\bCPU\b|@.*$/g, "").replace(/\s+/g, " ").trim())}${m.threads ? ` <small>${plural(m.threads, "thread")}</small>` : ""}</td>${ok ? `<td>${since(m.uptime)}</td><td>${m.load ? num(m.load[0]) : "–"}</td>` : none + none}<td>${ok && m.battery ? `${m.battery.percent}%` : "–"}</td>`;
     return `<tr class="${ok ? "" : "off"}">${name}${cells}</tr>`;
   }).join("");
   paint("machines", `<table class="machines v-${view}"><thead><tr>${HEAD[view]!.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`);
@@ -179,24 +180,24 @@ const heatOf = (cpu: number) => (cpu >= 70 ? 3 : cpu >= 35 ? 2 : cpu >= 10 ? 1 :
 function renderHeat() {
   if (!now) return;
   const last = lastMinute();
-  paint("heat", `<div class="heat head"><span>Stroj</span><span class="ends"><span>pred hodinou</span><span>pred 30 min</span><span>teraz</span></span><span class="v">Teraz</span></div>${now.machines.map((m) => {
+  paint("heat", `<div class="heat head"><span>Machine</span><span class="ends"><span>an hour ago</span><span>30 min ago</span><span>now</span></span><span class="v">Now</span></div>${now.machines.map((m) => {
     const by = new Map(m.hour.map((r) => [r[0], r[1]]));
     const cells = Array.from({ length: 60 }, (_, i) => {
       const at = last - 59 + i, cpu = by.get(at);
-      return `<i class="${cpu === undefined || cpu === null ? "" : `h${heatOf(cpu)}`}" title="${clockOf(at * 60_000)}: ${cpu === undefined || cpu === null ? "bez merania" : `${num(cpu, 0)} %`}"></i>`;
+      return `<i class="${cpu === undefined || cpu === null ? "" : `h${heatOf(cpu)}`}" title="${clockOf(at * 60_000)}: ${cpu === undefined || cpu === null ? "not measured" : `${num(cpu, 0)}%`}"></i>`;
     }).join("");
-    return `<div class="heat"><span>${emblem(m.id)}${esc(m.id)}</span><span class="cells">${cells}</span><span class="v mono">${m.state === "ok" && m.cpu !== null ? `${num(m.cpu, 0)} %` : "–"}</span></div>`;
+    return `<div class="heat"><span>${emblem(m.id)}${esc(m.id)}</span><span class="cells">${cells}</span><span class="v mono">${m.state === "ok" && m.cpu !== null ? `${num(m.cpu, 0)}%` : "–"}</span></div>`;
   }).join("")}`);
 }
 
-// ---- Procesy ----
+// ---- Processes (their states are the collector's own Slovak words, see ../words.ts) ----
 
-const KINDS: Record<string, string> = { systemd: "systemd", cron: "cron", t3: "T3", hermes: "Hermes", docker: "kontajner" };
+const KINDS: Record<string, string> = { systemd: "systemd", cron: "cron", t3: "T3", hermes: "Hermes", docker: "container" };
 const GROUPS = [
-  { key: "chyba", title: "Chyby", dot: "bad", heads: ["Posledný beh", "Stav"] },
-  { key: "beží", title: "Beží teraz", dot: "ok", heads: ["Procesor", "RAM", "Beží"] },
-  { key: "naplánované", title: "Spustí sa", dot: "next", heads: ["Kedy", "Ďalší beh", "Naposledy"] },
-  { key: "vypnuté", title: "Vypnuté a dokončené", dot: "", heads: ["Kedy", "Posledný beh"] },
+  { key: "chyba", title: "Failed", dot: "bad", heads: ["Last run", "State"] },
+  { key: "beží", title: "Running now", dot: "ok", heads: ["CPU", "RAM", "Running for"] },
+  { key: "naplánované", title: "Scheduled", dot: "next", heads: ["When", "Next run", "Last time"] },
+  { key: "vypnuté", title: "Off and finished", dot: "", heads: ["When", "Last run"] },
 ] as const;
 const groupOf = (p: Proc) => (GROUPS.some((g) => g.key === p.status) ? p.status : "vypnuté");
 const known = (v: string) => v !== "" && v !== "neznáme" && v !== "n/a";
@@ -206,7 +207,7 @@ const time = (v: string) => {
 };
 const stamp = (v: string) => {
   const t = time(v);
-  return t === null ? "" : new Date(t).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  return t === null ? "" : new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 };
 function span(ms: number) {
   const m = Math.round(Math.abs(ms) / 60_000);
@@ -216,19 +217,19 @@ function relative(v: string) {
   const t = time(v);
   if (t === null) return "";
   const d = t - Date.now();
-  return Math.abs(d) < 60_000 ? (d > 0 ? "o chvíľu" : "práve teraz") : `${d > 0 ? "o" : "pred"} ${span(d)}`;
+  return Math.abs(d) < 60_000 ? (d > 0 ? "in a moment" : "just now") : d > 0 ? `in ${span(d)}` : `${span(d)} ago`;
 }
-const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString("sk-SK", { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
+const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString("en-GB", { maximumFractionDigits: 1 })} GB` : `${Math.round(b / 1e6)} MB`);
 
 // T3 keeps its schedule as JSON; the others are already words.
 function when(p: Proc) {
-  if (p.kind !== "t3") return p.schedule;
+  if (p.kind !== "t3") return schedule(p.schedule);
   try {
     const s = JSON.parse(p.schedule) as { type: string; weekdays?: number[]; timeOfDay?: string; everyMs?: number; runAt?: string };
-    const days = ["ne", "po", "ut", "st", "št", "pi", "so"];
-    if (s.type === "fixed_time") return `${s.weekdays?.length ? s.weekdays.map((n) => days[n]).join(", ") : "denne"} o ${s.timeOfDay ?? ""}`;
-    if (s.type === "interval" && s.everyMs) return `každých ${s.everyMs / 60_000} min`;
-    if (s.type === "once" && s.runAt) return `raz ${stamp(s.runAt)}`;
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    if (s.type === "fixed_time") return `${s.weekdays?.length ? s.weekdays.map((n) => days[n]).join(", ") : "daily"} at ${s.timeOfDay ?? ""}`;
+    if (s.type === "interval" && s.everyMs) return `every ${s.everyMs / 60_000} min`;
+    if (s.type === "once" && s.runAt) return `once ${stamp(s.runAt)}`;
   } catch {}
   return p.schedule;
 }
@@ -236,23 +237,23 @@ function when(p: Proc) {
 function details(p: Proc) {
   const rows: [string, string][] = [];
   const add = (k: string, v: string) => { if (known(v)) rows.push([k, v]); };
-  add("Technický názov", p.technical !== p.name ? p.technical : "");
-  if (p.purpose !== p.name && !/^Pravidelná úloha|^Plánovaná úloha/.test(p.purpose)) add("Účel", p.purpose);
-  add("Spúšťanie", when(p));
-  add("Ďalší beh", stamp(p.next_run));
-  add("Posledný beh", [stamp(p.last_run), known(p.last_status) ? p.last_status : ""].filter(Boolean).join(", "));
-  add("Beží od", stamp(p.started));
-  if (p.ai === "áno" || p.ai === "spúšťa") add(p.ai === "spúšťa" ? "Spúšťa AI" : "AI", [p.model, p.provider, p.subscription].filter(known).join(", ") || "áno");
-  add("Súbor", p.path);
-  add("Príkaz", p.command !== p.technical ? p.command : "");
+  add("Technical name", p.technical !== p.name ? p.technical : "");
+  if (p.purpose !== p.name && !/^Pravidelná úloha|^Plánovaná úloha/.test(p.purpose)) add("Purpose", p.purpose);
+  add("Schedule", when(p));
+  add("Next run", stamp(p.next_run));
+  add("Last run", [stamp(p.last_run), known(p.last_status) ? english(p.last_status) : ""].filter(Boolean).join(", "));
+  add("Running since", stamp(p.started));
+  if (p.ai === "áno" || p.ai === "spúšťa") add(p.ai === "spúšťa" ? "Starts an AI" : "AI", [p.model, p.provider, p.subscription].filter(known).map(english).join(", ") || "yes");
+  add("File", p.path);
+  add("Command", p.command !== p.technical ? p.command : "");
   return `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
 }
 
 function procRow(p: Proc, group: string) {
   const cells =
-    group === "chyba" ? [stamp(p.last_run), "chyba"]
-    : group === "beží" ? ["", "", relative(p.started).replace(/^pred /, "")]
-    : group === "naplánované" ? [when(p), relative(p.next_run), p.last_status === "chyba" ? "naposledy chyba" : ""]
+    group === "chyba" ? [stamp(p.last_run), "failed"]
+    : group === "beží" ? ["", "", relative(p.started).replace(/ ago$/, "")]
+    : group === "naplánované" ? [when(p), relative(p.next_run), p.last_status === "chyba" ? "failed last time" : ""]
     : [when(p), stamp(p.last_run)];
   const live = group === "beží" ? ` data-live="${esc(p.id)}"` : "";
   return `<details class="proc"${live} data-id="${esc(p.id)}"><summary><span class="pname"><b>${esc(p.name)}</b><small>${esc(KINDS[p.kind] ?? p.kind)}</small></span>${cells.map((c, i) => `<span class="c${i}${group === "chyba" && i === 1 ? " bad" : ""}">${esc(c)}</span>`).join("")}</summary>${details(p)}</details>`;
@@ -282,13 +283,13 @@ function renderProcs() {
   const of = (key: string) => procs!.rows.filter((p) => groupOf(p) === key).length;
   const failing = of("chyba"), all = procs.rows.length, hosts = ORDER_IDS.filter((id) => procs!.rows.some((p) => p.device === id));
   paint("procs-stats", [
-    stat({ icon: "proces", name: "Beží teraz", big: String(of("beží")), unit: `/ ${all}`, sub: "procesov na všetkých strojoch", right: ring(of("beží") / (all || 1), "ok") }),
-    stat({ icon: "obnov", name: "Spustí sa", big: String(of("naplánované")), sub: "podľa plánu", right: ring(of("naplánované") / (all || 1)) }),
-    stat({ icon: failing ? "pozor" : "dobre", name: "S chybou", big: String(failing), sub: failing ? "sú navrchu pri svojom stroji" : "nič nezlyhalo", bad: failing > 0 }),
-    stat({ icon: "stroj", name: "Stroje", big: String(hosts.length - procs.offline.length), unit: `/ ${hosts.length}`, sub: procs.offline.length ? `${procs.offline.join(", ")}: starší zoznam` : "zoznam majú všetky čerstvý", right: `<span class="ticks">${hosts.map((id) => `<i class="${procs!.offline.includes(id) ? "" : "ok"}"></i>`).join("")}</span>` }),
+    stat({ icon: "proces", name: "Running now", big: String(of("beží")), unit: `/ ${all}`, sub: "processes on all machines", right: ring(of("beží") / (all || 1), "ok") }),
+    stat({ icon: "obnov", name: "Scheduled", big: String(of("naplánované")), sub: "will start by themselves", right: ring(of("naplánované") / (all || 1)) }),
+    stat({ icon: failing ? "pozor" : "dobre", name: "Failed", big: String(failing), sub: failing ? "at the top of their machine" : "nothing failed", bad: failing > 0 }),
+    stat({ icon: "stroj", name: "Machines", big: String(hosts.length - procs.offline.length), unit: `/ ${hosts.length}`, sub: procs.offline.length ? `${procs.offline.join(", ")}: older list` : "all lists are fresh", right: `<span class="ticks">${hosts.map((id) => `<i class="${procs!.offline.includes(id) ? "" : "ok"}"></i>`).join("")}</span>` }),
   ].join(""));
   paint("procs-nav", hosts.map((id) => `<a href="#p-${id}">${id}</a>`).join(""));
-  $("#procs-sum").textContent = `Zoznam zo zberača na asuse, obnovený ${new Date(procs.at).toLocaleTimeString("sk-SK")}. Riadok rozbalíš kliknutím, Ctrl+F nájde aj zbalené.`;
+  $("#procs-sum").textContent = `List from the collector on asus, refreshed at ${new Date(procs.at).toLocaleTimeString("en-GB")}. Click a row to unfold it, Ctrl+F finds folded rows too.`;
   root.innerHTML = ORDER_IDS.map((id) => {
     const mine = procs!.rows.filter((p) => p.device === id);
     if (!mine.length && !procs!.offline.includes(id)) return "";
@@ -304,8 +305,8 @@ function renderProcs() {
         : `${head}${rows}`;
     }).join("");
     const bad = mine.filter((p) => p.status === "chyba").length;
-    const note = procs!.offline.includes(id) ? `<p class="hint">Zberač ho teraz nedosiahne, zoznam je z posledného spojenia.</p>` : "";
-    return `<section class="host" id="p-${id}"><h3>${plate(id)}<span><b>${esc(id)}</b><small>${plural(mine.length, "proces", "procesy", "procesov")}${bad ? `, <em class="bad">${bad} s chybou</em>` : ""}</small></span></h3>${note}${groups}</section>`;
+    const note = procs!.offline.includes(id) ? `<p class="hint">The collector cannot reach it now, the list is from the last connection.</p>` : "";
+    return `<section class="host" id="p-${id}"><h3>${plate(id)}<span><b>${esc(id)}</b><small>${plural(mine.length, "process", "processes")}${bad ? `, <em class="bad">${bad} failed</em>` : ""}</small></span></h3>${note}${groups}</section>`;
   }).join("");
   for (const d of root.querySelectorAll<HTMLDetailsElement>("details")) if (open.has(d.dataset.id ?? "")) d.open = true;
   paintUsage();
@@ -318,8 +319,8 @@ function paintUsage() {
     const u = usage[row.dataset.live ?? ""];
     const [cpu, mem] = row.querySelectorAll<HTMLElement>(".c0, .c1");
     // Some running entries have no process of their own (an applied firewall rule), so there is nothing to measure.
-    row.title = u ? "" : "Pre túto položku zberač nemá živé čísla, napríklad pravidlo bez vlastného procesu.";
-    if (cpu) cpu.textContent = u ? `${u.cpu.toLocaleString("sk-SK", { maximumFractionDigits: 1 })} %` : "–";
+    row.title = u ? "" : "The collector has no live numbers for this one, for example a rule without a process of its own.";
+    if (cpu) cpu.textContent = u ? `${u.cpu.toLocaleString("en-GB", { maximumFractionDigits: 1 })}%` : "–";
     if (mem) mem.textContent = u ? mb(u.mem) : "–";
   }
 }
@@ -335,7 +336,7 @@ async function refreshProcs() {
     procs = (await res.json()) as Procs;
     renderProcs();
   } catch {
-    $("#procs-sum").textContent = procs ? "Procesy sa teraz nepodarilo obnoviť, ukazujem posledný zoznam." : "Procesy sa nepodarilo načítať, skúšam znova.";
+    $("#procs-sum").textContent = procs ? "The processes could not be refreshed, this is the last list." : "The processes could not be loaded, trying again.";
   }
   if (document.visibilityState === "visible") procTimer = setTimeout(refreshProcs, 60_000);
 }
@@ -351,33 +352,33 @@ async function refresh() {
     renderServices();
     renderMachines();
     renderHeat();
-    paint("alerts", now.attention.map(alertRow).join("") || `<li class="calm">${line("dobre")}<span>Všetko v poriadku</span></li>`);
+    paint("alerts", now.attention.map(alertRow).join("") || `<li class="calm">${line("dobre")}<span>Everything is fine</span></li>`);
     $("#alerts-n").textContent = String(now.attention.length || "");
     const threads = now.machines.find((m) => m.id === "asus")?.threads ?? 1;
     $<HTMLElement>("#jobs").hidden = !now.jobs.length;
     paint("jobs", now.jobs.map((j) => jobRow(j, threads)).join(""));
     usage = now.usage ?? {};
     paintUsage();
-    live(true, "Naživo", now.at);
+    live(true, "Live", now.at);
   } catch {
-    live(false, "Zberač neodpovedá");
-    if (!now) paint("chart", `<p class="hint">Zaťaženie sa nepodarilo načítať, skúšam znova.</p>`);
-    paint("alerts", `<li class="bad"><a href="#zataz">${line("pozor")}<span>Zberač na asuse neodpovedá<small>stav strojov teraz nepoznám, čísla sú posledné známe</small></span>${line("dalej")}</a></li>`);
+    live(false, "No answer from the collector");
+    if (!now) paint("chart", `<p class="hint">The load could not be loaded, trying again.</p>`);
+    paint("alerts", `<li class="bad"><a href="#zataz">${line("pozor")}<span>The collector on asus does not answer<small>the state of the machines is unknown, these are the last numbers</small></span>${line("dalej")}</a></li>`);
     $("#alerts-n").textContent = "";
     $<HTMLElement>("#jobs").hidden = true; // what ran a while ago is not running "right now"
   }
   if (document.visibilityState === "visible") timer = setTimeout(refresh, 5_000);
 }
 
-// ---- Tokeny a proxy ----
+// ---- Tokens and proxy ----
 
 const big = (n: number) =>
-  n >= 1e9 ? `${(n / 1e9).toLocaleString("sk-SK", { maximumFractionDigits: 1 })} mld.`
-  : n >= 1e6 ? `${(n / 1e6).toLocaleString("sk-SK", { maximumFractionDigits: n < 1e7 ? 1 : 0 })} mil.`
-  : n >= 1e3 ? `${Math.round(n / 1e3)} tis.`
+  n >= 1e9 ? `${(n / 1e9).toLocaleString("en-GB", { maximumFractionDigits: 1 })}B`
+  : n >= 1e6 ? `${(n / 1e6).toLocaleString("en-GB", { maximumFractionDigits: n < 1e7 ? 1 : 0 })}M`
+  : n >= 1e3 ? `${Math.round(n / 1e3)}K`
   : String(n);
-const sessions = (n: number) => `${n.toLocaleString("sk-SK")} ${n === 1 ? "relácia" : n >= 2 && n <= 4 ? "relácie" : "relácií"}`;
-const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("sk-SK", { weekday: "short", day: "numeric", month: "numeric" });
+const sessions = (n: number) => plural(n, "session");
+const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 // claude-opus-5-5 → Opus 5.5, gpt-6.2-sol → Sol 6.2
 function modelName(id: string) {
@@ -385,35 +386,35 @@ function modelName(id: string) {
   const claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-|$)/.exec(id);
   if (claude) return `${cap(claude[1]!)} ${claude[2]}${claude[3] ? `.${claude[3]}` : ""}`;
   const gpt = /^gpt-([\d.]+)-([a-z]+)$/.exec(id);
-  return gpt ? `${cap(gpt[2]!)} ${gpt[1]}` : id;
+  return gpt ? `${cap(gpt[2]!)} ${gpt[1]}` : english(id);
 }
 
 const STATE: Record<string, [string, string]> = {
-  ok: ["ok", "v poriadku"], limit: ["some", "na limite"], chyba: ["bad", "chyba"], expirovaný: ["bad", "treba prihlásiť"], vypnutý: ["", "vypnutý"],
+  ok: ["ok", "healthy"], limit: ["some", "at its limit"], chyba: ["bad", "error"], expirovaný: ["bad", "needs a login"], vypnutý: ["", "turned off"],
 };
-const windowName = (s: number) => (s >= 86400 ? (s === 604800 ? "týždeň" : `${Math.round(s / 86400)} d`) : `${Math.round(s / 3600)} h`);
+const windowName = (s: number) => (s >= 86400 ? (s === 604800 ? "Weekly" : `${Math.round(s / 86400)}-day`) : `${Math.round(s / 3600)}-hour`);
 
 function renderProxy() {
   const p = ai?.proxy;
-  const [cls, word] = !p ? ["", "nepoznám"] : p.reachable ? ["ok", "beží"] : ["bad", "nefunguje"];
+  const [cls, word] = !p ? ["", "unknown"] : p.reachable ? ["ok", "running"] : ["bad", "down"];
   const all = p?.accounts ?? [];
   const sum = (k: "requests" | "failed") => all.reduce((a, x) => a + x[k], 0);
   const box = (name: string, value: string, sub: string, c = "") => `<div><h3>${name}</h3><p class="big ${c}">${esc(value)}</p><p class="sub">${esc(sub)}</p></div>`;
-  paint("h-ai", `<div class="strip">${box("CLIProxyAPI", word, !p ? "zberač stav neposlal" : p.reachable ? "na asuse" : p.service ? `služba beží, ale ${p.problem || "neodpovedá"}` : "služba nebeží", cls)}${box("Účty", p ? `${all.filter((a) => a.state === "ok").length} / ${all.length}` : "–", "v poriadku")}${box("Požiadavky", sum("requests").toLocaleString("sk-SK"), "za posledné 3 hodiny")}${box("Zlyhalo", sum("failed").toLocaleString("sk-SK"), "za posledné 3 hodiny", sum("failed") > sum("requests") / 10 ? "bad" : "")}</div>`);
-  paint("accounts", `<h2>Účty</h2>${all.length ? `<ul class="rows accounts">${all.map((a) => {
+  paint("h-ai", `<div class="strip">${box("CLIProxyAPI", word, !p ? "the collector sent no state" : p.reachable ? "on asus" : p.service ? `the service runs, but ${english(p.problem || "neodpovedá")}` : "the service is not running", cls)}${box("Accounts", p ? `${all.filter((a) => a.state === "ok").length} / ${all.length}` : "–", "healthy")}${box("Requests", sum("requests").toLocaleString("en-GB"), "in the last 3 hours")}${box("Failed", sum("failed").toLocaleString("en-GB"), "in the last 3 hours", sum("failed") > sum("requests") / 10 ? "bad" : "")}</div>`);
+  paint("accounts", `<h2>Accounts</h2>${all.length ? `<ul class="rows accounts">${all.map((a) => {
     const [dot, text] = STATE[a.state] ?? ["bad", a.state];
-    const limits = a.limits.map((l) => `<div><span>Limit na ${esc(windowName(l.window_s))}</span>${gauge(l.used, level(l.used))}<span class="mono">${percent(l.used)}${l.resets_at ? `, obnoví sa ${stampOf(l.resets_at * 1000)}` : ""}</span></div>`).join("");
-    return `<li><span class="disc ${dot}">${line("proxy")}</span><span class="name"><b>${esc(a.provider)}</b><small>${esc(a.account)}</small></span><span class="name"><b>${a.requests.toLocaleString("sk-SK")}</b><small>${a.failed ? `${a.failed} zlyhalo` : "požiadaviek, žiadna nezlyhala"}</small></span><div class="limits">${limits || `<small>Limit účtu proxy zatiaľ nepozná.</small>`}</div><span class="state ${dot}">${esc(text)}</span></li>`;
-  }).join("")}</ul>` : `<p class="hint">${p?.reachable ? "V proxy nie je prihlásený žiadny účet." : "Účty teraz nepoznám."}</p>`}`);
+    const limits = a.limits.map((l) => `<div><span>${esc(windowName(l.window_s))} limit</span>${gauge(l.used, level(l.used))}<span class="mono">${percent(l.used)}${l.resets_at ? `, resets ${stampOf(l.resets_at * 1000)}` : ""}</span></div>`).join("");
+    return `<li><span class="disc ${dot}">${line("proxy")}</span><span class="name"><b>${esc(a.provider)}</b><small>${esc(a.account)}</small></span><span class="name"><b>${a.requests.toLocaleString("en-GB")}</b><small>${a.failed ? `requests, ${a.failed} failed` : "requests, none failed"}</small></span><div class="limits">${limits || `<small>The proxy does not know this limit yet.</small>`}</div><span class="state ${dot}">${esc(text)}</span></li>`;
+  }).join("")}</ul>` : `<p class="hint">${p?.reachable ? "No account is signed in to the proxy." : "The accounts are unknown right now."}</p>`}`);
 }
 
 let span7 = true;
 const fresh = (d: { fresh: number; output: number }) => d.fresh + d.output;
 const SERIES = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"];
 
-function shares(title: string, rows: Share[], name: (s: string) => string = (s) => s) {
+function shares(title: string, rows: Share[], name: (s: string) => string = english) {
   const max = Math.max(1, ...rows.map((r) => r[1])), sum = rows.reduce((a, r) => a + r[1], 0) || 1;
-  return `<section><h3>${title}</h3><ul>${rows.map(([n, t, s], i) => `<li class="${ORDER_IDS.includes(n) ? `m-${n}` : SERIES[i] ?? "s0"}"><span class="name" title="${esc(name(n))}">${esc(name(n))}</span><small>${s === null ? "" : sessions(s)}</small><b>${big(t)}</b><span class="v">${t / sum < 0.01 ? "<1 %" : percent(t / sum)}</span>${gauge(t / max)}</li>`).join("")}</ul></section>`;
+  return `<section><h3>${title}</h3><ul>${rows.map(([n, t, s], i) => `<li class="${ORDER_IDS.includes(n) ? `m-${n}` : SERIES[i] ?? "s0"}"><span class="name" title="${esc(name(n))}">${esc(name(n))}</span><small>${s === null ? "" : sessions(s)}</small><b>${big(t)}</b><span class="v">${t / sum < 0.01 ? "<1%" : percent(t / sum)}</span>${gauge(t / max)}</li>`).join("")}</ul></section>`;
 }
 
 // The axis ends on a round number at or above the highest day, in four steps.
@@ -425,7 +426,7 @@ function axis(max: number) {
 function renderTokens() {
   const tokens = ai?.tokens;
   if (!ai) return;
-  if (!tokens) return paint("tokens", `<p class="hint">Spotreba sa prvýkrát ráta, príde o pár minút.</p>`);
+  if (!tokens) return paint("tokens", `<p class="hint">The usage is being counted for the first time, it takes a few minutes.</p>`);
   const w = tokens.windows[span7 ? "7" : "30"];
   const days = tokens.days.slice(span7 ? -7 : -30);
   const before = span7 ? tokens.days.slice(-14, -7) : [];
@@ -433,30 +434,30 @@ function renderTokens() {
   // Compared with the seven days before; over 30 days nothing older is kept.
   const change = (of: (d: (typeof days)[number]) => number) => {
     const old = before.reduce((a, d) => a + of(d), 0), cur = days.reduce((a, d) => a + of(d), 0);
-    return before.length === 7 && old ? `${cur >= old ? "↑" : "↓"} ${percent(Math.abs(cur / old - 1))} oproti týždňu predtým` : "";
+    return before.length === 7 && old ? `${cur >= old ? "↑" : "↓"} ${percent(Math.abs(cur / old - 1))} vs the week before` : "";
   };
   const box = (name: string, value: string, sub: string) => `<div class="stat"><h3>${name}</h3><p class="big">${value}</p><p class="sub up">${sub}</p></div>`;
   const lines = axis(Math.max(4, ...days.map(fresh))), top = lines[0]!;
-  const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" });
+  const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const h = (n: number) => Math.round((n / top) * 1000) / 10;
   const named = (i: number) => span7 || (last - i) % 5 === 0;
-  const old = tokens.sources.filter((s) => !s.ok).map((s) => `${s.machine} naposledy ${stampOf(s.at)}`);
+  const old = tokens.sources.filter((s) => !s.ok).map((s) => `${s.machine} last read ${stampOf(s.at)}`);
   const range = days.length ? `${date(days[0]!.day)} – ${date(days[last]!.day)}` : "";
   const open = $("#tokens details")?.hasAttribute("open");
-  paint("tokens", `<div class="stats">${box("Nové tokeny", big(fresh(w)), change(fresh))}${box("Z toho výstup", big(w.output), change((d) => d.output))}${box("Prečítané z cache", big(w.cached), change((d) => d.cached))}${box("Relácie", w.sessions.toLocaleString("sk-SK"), "")}</div>
-    <section aria-labelledby="h-dni"><div class="tools"><h2 id="h-dni">Nové tokeny po dňoch</h2><p class="readout" id="readout"></p></div>
-    <div class="days-chart" role="img" aria-label="Nové tokeny po dňoch, čísla sú v tabuľke nižšie."><div class="grid">${lines.map((n) => `<span>${n ? big(n) : "0"}</span>`).join("")}</div><div class="columns${span7 ? "" : " many"}">${days.map((d, i) => `<div data-i="${i}"${i === last ? ` class="today"` : ""}><i class="out" style="height:${h(d.output)}%"></i><i class="in" style="height:${h(d.fresh)}%"></i><span>${named(i) ? esc(date(d.day)) : ""}</span></div>`).join("")}</div></div>
-    <p class="keys"><span class="s1">vstup</span><span class="s2">výstup</span><span class="hatch">dnešok ešte nie je celý</span></p></section>
-    <section class="split"><h2>${range} <small class="mono">${big(fresh(w))} nových tokenov</small></h2>
-    <div class="shares">${shares("Modely", w.model, modelName)}${shares("Projekty", w.project)}${shares("Stroje", w.machine)}</div></section>
-    <details class="more"${open ? " open" : ""}><summary>${line("dalej")}Po dňoch v tabuľke</summary><table><thead><tr><th>Deň</th><th>Nové</th><th>Výstup</th><th>Z cache</th><th>Relácie</th></tr></thead><tbody>${[...days].reverse().map((d) => `<tr><td>${esc(dayName(d.day))}</td><td>${big(fresh(d))}</td><td>${big(d.output)}</td><td>${big(d.cached)}</td><td>${d.sessions}</td></tr>`).join("")}</tbody></table></details>
-    <p class="hint">Nové sú vstup a výstup bez toho, čo sa opakovane číta z cache. Ráta sa z relácií Claude Code a Codexu na strojoch ${esc(tokens.sources.map((s) => s.machine).sort().join(", "))}, aj mimo proxy.${ai.missing.length ? ` Chýba ${esc(ai.missing.join(", "))}, zberač ho ešte nezastihol.` : ""}${old.length ? ` Starší údaj: ${esc(old.join(", "))}.` : ""} OpenCode, Antigravity a claude.ai v tom nie sú. Relácia, ktorá išla cez viac dní, je v grafe v každom z nich.</p>`);
+  paint("tokens", `<div class="stats">${box("New tokens", big(fresh(w)), change(fresh))}${box("Of that output", big(w.output), change((d) => d.output))}${box("Read from cache", big(w.cached), change((d) => d.cached))}${box("Sessions", w.sessions.toLocaleString("en-GB"), "")}</div>
+    <section aria-labelledby="h-dni"><div class="tools"><h2 id="h-dni">New tokens by day</h2><p class="readout" id="readout"></p></div>
+    <div class="days-chart" role="img" aria-label="New tokens by day, the numbers are in the table below."><div class="grid">${lines.map((n) => `<span>${n ? big(n) : "0"}</span>`).join("")}</div><div class="columns${span7 ? "" : " many"}">${days.map((d, i) => `<div data-i="${i}"${i === last ? ` class="today"` : ""}><i class="out" style="height:${h(d.output)}%"></i><i class="in" style="height:${h(d.fresh)}%"></i><span>${named(i) ? esc(date(d.day)) : ""}</span></div>`).join("")}</div></div>
+    <p class="keys"><span class="s1">input</span><span class="s2">output</span><span class="hatch">today is not over yet</span></p></section>
+    <section class="split"><h2>${range} <small class="mono">${big(fresh(w))} new tokens</small></h2>
+    <div class="shares">${shares("Models", w.model, modelName)}${shares("Projects", w.project)}${shares("Machines", w.machine)}</div></section>
+    <details class="more"${open ? " open" : ""}><summary>${line("dalej")}By day in a table</summary><table><thead><tr><th>Day</th><th>New</th><th>Output</th><th>From cache</th><th>Sessions</th></tr></thead><tbody>${[...days].reverse().map((d) => `<tr><td>${esc(dayName(d.day))}</td><td>${big(fresh(d))}</td><td>${big(d.output)}</td><td>${big(d.cached)}</td><td>${d.sessions}</td></tr>`).join("")}</tbody></table></details>
+    <p class="hint">New means input and output without what is read again from the cache. Counted from the Claude Code and Codex sessions on ${esc(tokens.sources.map((s) => s.machine).sort().join(", "))}, also outside the proxy.${ai.missing.length ? ` Missing: ${esc(ai.missing.join(", "))}, the collector has not reached it yet.` : ""}${old.length ? ` Older numbers: ${esc(old.join(", "))}.` : ""} OpenCode, Antigravity and claude.ai are not included. A session that ran over several days is in the chart on each of them.</p>`);
   readout(last);
 }
 function readout(i: number) {
   const d = ai?.tokens?.days.slice(span7 ? -7 : -30)[i];
   if (!d) return;
-  $("#readout").textContent = `${dayName(d.day)}: ${big(d.fresh)} vstup, ${big(d.output)} výstup, ${sessions(d.sessions)}`;
+  $("#readout").textContent = `${dayName(d.day)}: ${big(d.fresh)} input, ${big(d.output)} output, ${sessions(d.sessions)}`;
   for (const b of document.querySelectorAll<HTMLElement>("#tokens [data-i]")) b.classList.toggle("on", b.dataset.i === String(i));
 }
 for (const type of ["pointerover", "click"]) $("#tokens").addEventListener(type, (e) => {
@@ -479,7 +480,7 @@ async function refreshAi() {
     renderStats();
     renderServices();
   } catch {
-    if (!ai) for (const id of ["tokens", "accounts"]) paint(id, `<p class="hint">Nepodarilo sa načítať, skúšam znova.</p>`);
+    if (!ai) for (const id of ["tokens", "accounts"]) paint(id, `<p class="hint">Could not be loaded, trying again.</p>`);
   }
   if (document.visibilityState === "visible") aiTimer = setTimeout(refreshAi, 60_000);
 }

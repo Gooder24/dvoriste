@@ -38,8 +38,8 @@ export function cleanProxy(v: unknown): Proxy | null {
     accounts: list(p.accounts).map((x) => {
       const a = obj(x);
       return {
-        provider: word(a.provider) || "Účet",
-        account: word(a.account) || "bez mena",
+        provider: word(a.provider) || "Account",
+        account: word(a.account) || "no name",
         state: STATES.find((s) => s === a.state) ?? "chyba",
         limits: list(a.limits).map(obj).map((l) => ({ window_s: num(l.window_s), used: num(l.used), resets_at: num(l.resets_at) || null })),
         requests: num(a.requests),

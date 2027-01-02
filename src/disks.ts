@@ -15,7 +15,7 @@ const LIMIT = 200;
 const HITS = 60;
 
 export function makeDisks(path: string) {
-  const open = opener(path, "Zoznam diskov ešte nie je, prvý príde z Dellu.");
+  const open = opener(path, "The list of disks is not here yet, the first one comes from dell.");
   return {
     summary(): Scan[] {
       const rows = open().prepare("SELECT machine, at, ok, parts, cats, hidden, twice FROM scans").all() as {

@@ -17,17 +17,17 @@ export function live(ok: boolean, text: string, at?: number) {
   const el = $<HTMLElement>("#live");
   el.className = ok ? "ok" : "bad";
   if (el.textContent !== text) el.textContent = text;
-  if (at) $("#stamp").textContent = new Date(at).toLocaleTimeString("sk-SK");
+  if (at) $("#stamp").textContent = new Date(at).toLocaleTimeString("en-GB");
 }
-export const percent = (x: number, digits = 0) => `${(x * 100).toLocaleString("sk-SK", { maximumFractionDigits: digits })}\u00a0%`;
+export const percent = (x: number, digits = 0) => `${(x * 100).toLocaleString("en-GB", { maximumFractionDigits: digits })}%`;
 export const size = (b: number) =>
-  b >= 1e12 ? `${(b / 1e12).toLocaleString("sk-SK", { maximumFractionDigits: 2 })} TB`
-  : b >= 1e9 ? `${(b / 1e9).toLocaleString("sk-SK", { maximumFractionDigits: b < 1e10 ? 1 : 0 })} GB`
+  b >= 1e12 ? `${(b / 1e12).toLocaleString("en-GB", { maximumFractionDigits: 2 })} TB`
+  : b >= 1e9 ? `${(b / 1e9).toLocaleString("en-GB", { maximumFractionDigits: b < 1e10 ? 1 : 0 })} GB`
   : b >= 1e6 ? `${Math.round(b / 1e6)} MB`
   : b >= 1e3 ? `${Math.round(b / 1e3)} kB`
   : `${b} B`;
-export const day = (s: number) => (s ? new Date(s * 1000).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" }) : "–");
-export const count = (n: number) => `${n.toLocaleString("sk-SK")} ${n === 1 ? "súbor" : n >= 2 && n <= 4 ? "súbory" : "súborov"}`;
+export const day = (s: number) => (s ? new Date(s * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–");
+export const count = (n: number) => `${n.toLocaleString("en-GB")} ${n === 1 ? "file" : "files"}`;
 
 export async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
