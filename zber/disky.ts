@@ -60,6 +60,7 @@ export const SCHEMA = `
     CREATE TABLE nodes (machine TEXT, path TEXT, parent TEXT, name TEXT, key TEXT, size INTEGER, dir INTEGER, mtime INTEGER);
     CREATE INDEX nodes_path ON nodes (machine, path);
     CREATE INDEX nodes_parent ON nodes (machine, parent, size);
+    CREATE INDEX nodes_files ON nodes (machine, size) WHERE dir = 0;
   `;
 
 export type Part = { path: string; size: number; used: number };
