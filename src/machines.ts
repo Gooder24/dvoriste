@@ -61,13 +61,15 @@ type Host = {
   peak_since: number | null;
   /** Disks beside the main one, such as a plugged-in external drive. */
   disks: { name: string; used: number; size: number }[];
+  /** The maximum of each of the last 60 minutes: minute of the epoch, CPU in %, RAM in bytes. */
+  hour: [number, number | null, number][];
   seen: number | null;
 };
 
 /** "asleep": x270, a notebook that is off most of the day. "unknown": nobody could measure it now. */
 export type State = "ok" | "offline" | "asleep" | "unknown";
 type Peak = { value: number; at: number };
-export type Machine = Pick<Host, "cpu" | "mem" | "disk" | "temp" | "load" | "uptime" | "battery" | "history" | "cpu_model" | "threads" | "os" | "disks"> & {
+export type Machine = Pick<Host, "cpu" | "mem" | "disk" | "temp" | "load" | "uptime" | "battery" | "history" | "cpu_model" | "threads" | "os" | "disks" | "hour"> & {
   id: string;
   about: string;
   state: State;
@@ -127,6 +129,7 @@ export function clean(body: Record<string, unknown>): Load {
       uptime: h.uptime ?? null,
       battery: h.battery ?? null,
       history: h.history ?? [],
+      hour: (Array.isArray(h.hour) ? h.hour : []).flatMap((r) => (Array.isArray(r) && num(r[0]) !== null && num(r[2]) !== null ? [[r[0], num(r[1]), r[2]] as [number, number | null, number]] : [])),
       cpu_model: h.cpu_model?.replace(/\s+/g, " ").trim() ?? null,
       threads: h.threads ?? null,
       os: h.os ?? null,

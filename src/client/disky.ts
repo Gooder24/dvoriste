@@ -1,14 +1,18 @@
-// /stroje/disky: what fills the disks. A machine, its parts by size in plain words, its folders by size down to 1 MB,
-// its biggest files, and a search over every machine. The address after # says which machine and folder is open
-// (#e540:~/.cache), so Back works and a place can be linked. Keys: Ctrl+K search, arrows move over the machines and
-// rows, Backspace one folder up, Esc closes the search.
+// /stroje/disky: what fills the disks. Every machine on one bar and as a row of its own; the open one has its parts in
+// plain words, its biggest files and its folders by size down to 1 MB, and a search goes over every machine. The address
+// after # says which machine and folder is open (#e540:~/.cache), so Back works and a place can be linked.
+// Keys: Ctrl+K search, arrows move over the machines and rows, Backspace one folder up, Esc closes the search.
 import { diskLevel } from "../attention.ts";
 import type { Cat, Folder, Hit, Node, Scan } from "../disks.ts";
 import type { Entry, FileHit } from "../files.ts";
-import { $, count, day, esc, gauge, getJson, icon, size } from "./spolocne.ts";
+import { emblem, line, plate } from "../ikony.ts";
+import type { Machine } from "../machines.ts";
+import { volumes, type Volume } from "../volumes.ts";
+import { $, count, day, esc, gauge, getJson, live, percent, size } from "./spolocne.ts";
 
 const ORDER = ["asus", "x270", "dell", "e540", "hp"];
 let scans: Scan[] = [];
+let disks: Row[] = [];
 let at = { machine: "", path: "" };
 
 const link = (m: string, p = "") => `#${m}${p ? `:${encodeURI(p).replaceAll("#", "%23")}` : ""}`;
@@ -18,50 +22,111 @@ function place() {
   try { path = decodeURI(p).replaceAll("%23", "#"); } catch { /* a hand-written % */ }
   return { machine: scans.some((s) => s.machine === m) ? m : scans[0]!.machine, path };
 }
-const sum = (s: Scan, k: "size" | "used") => s.parts.reduce((a, p) => a + p[k], 0);
 const where = (p: string) => (p === "~" ? "domov" : p === "/" ? "celý disk" : p);
 const time = (t: number) => new Date(t).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // One line: a name, a bar against the biggest on the list, a size. A folder is a link, a file is not.
 const row = (o: { href?: string; name: string; sub?: string; frac?: number; bytes: number; note?: string }) => {
-  const body = `<span class="fname">${esc(o.name)}${o.sub ? `<span class="sub" title="${esc(o.sub)}">${esc(o.sub)}</span>` : ""}</span>${o.frac === undefined ? "<span></span>" : gauge(o.frac, "")}<span class="v">${size(o.bytes)}</span><span class="d">${esc(o.note ?? "")}</span>`;
+  const body = `<span class="fname"><span title="${esc(o.name)}">${esc(o.name)}</span>${o.sub ? `<span class="sub" title="${esc(o.sub)}">${esc(o.sub)}</span>` : ""}</span>${o.frac === undefined ? "<span></span>" : gauge(o.frac)}<span class="v">${size(o.bytes)}</span><span class="d">${esc(o.note ?? "")}</span>`;
   return o.href ? `<li><a href="${esc(o.href)}">${body}</a></li>` : `<li><div>${body}</div></li>`;
 };
 const list = (rows: string[], kind = "") => `<ul class="sizes${kind}">${rows.join("")}</ul>`;
 const fail = (e: unknown, text: string) => `<p class="hint">${esc(e instanceof Error && e.message !== "login" ? e.message : text)}</p>`;
 
-function picks() {
-  $("#picks").innerHTML = scans.map((s) => {
-    const used = sum(s, "used"), all = sum(s, "size");
-    return `<a href="${link(s.machine)}"${s.machine === at.machine ? ` aria-current="true"` : ""}>${icon(s.machine)}<span class="who">${esc(s.machine)}</span><span class="v">${Math.round((used / all) * 100)} %</span>${gauge(used / all, diskLevel(s.machine, used, all))}<span class="sub">voľných ${size(all - used)}</span></a>`;
-  }).join("");
+// ---- Every machine: one bar of all the space, and a row for each ----
+
+/** A machine with its built-in disks together, or an external disk. */
+type Row = { id: string; machine: string; name: string; used: number; size: number; volumes: Volume[]; level: "bad" | "some" | "ok" };
+function rowsOf(all: Volume[]): Row[] {
+  const by = new Map<string, Volume[]>();
+  for (const v of all) {
+    const id = v.own ? `${v.machine}/${v.name}` : v.machine;
+    by.set(id, [...(by.get(id) ?? []), v]);
+  }
+  return [...by].map(([id, vs]) => {
+    const levels = vs.map((v) => diskLevel(v.machine, v.used, v.size));
+    return {
+      id, machine: vs[0]!.machine, name: vs[0]!.own ? vs[0]!.name : vs[0]!.machine, volumes: vs,
+      used: vs.reduce((a, v) => a + v.used, 0), size: vs.reduce((a, v) => a + v.size, 0),
+      level: levels.includes("bad") ? "bad" : levels.includes("some") ? "some" : "ok",
+    };
+  });
 }
+
+let low = false;
+function overview() {
+  const used = disks.reduce((a, d) => a + d.used, 0), all = disks.reduce((a, d) => a + d.size, 0);
+  const full = [...disks].sort((a, b) => b.used / b.size - a.used / a.size);
+  $("#total").innerHTML = `<p class="sum"><span><b>${size(used)}</b> obsadených z ${size(all)}</span><span><b>${size(all - used)}</b> voľných</span></p>
+    <div class="stack" aria-hidden="true">${full.map((d) => `<i class="m-${d.machine}" data-tip="${esc(d.id)}" style="flex-grow:${Math.round(d.used / 1e6)}"></i>`).join("")}<i class="free" style="flex-grow:${Math.round((all - used) / 1e6)}"></i></div>`;
+  const warn = disks.filter((d) => d.level !== "ok").length;
+  $("#filter").innerHTML = `<button type="button" aria-pressed="${!low}">Všetky stroje <span>${disks.length}</span></button><button type="button" data-low aria-pressed="${low}">${line("pozor")}Málo miesta <span>${warn}</span></button>`;
+  const by = $<HTMLSelectElement>("#sort").value;
+  const rows = by === "meno" ? [...disks].sort((a, b) => a.name.localeCompare(b.name, "sk")) : by === "volne" ? [...disks].sort((a, b) => a.size - a.used - (b.size - b.used)) : full;
+  $("#disks").innerHTML = `<div class="drow head"><span>Stroj</span><span class="marks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></span><span class="v">Obsadené</span><span class="v">Voľné</span></div>${rows.filter((d) => !low || d.level !== "ok").map((d) => {
+    const body = `<span class="who">${emblem(d.machine)}${esc(d.name)}${d.level === "ok" ? "" : `<span class="warn ${d.level}" title="Málo miesta">${line("pozor")}</span>`}</span><span class="thick m-${d.machine}">${gauge(d.used / d.size)}</span><span class="v">${percent(d.used / d.size, 1)}</span><span class="v free">${size(d.size - d.used)}</span>`;
+    const open = scans.some((s) => s.machine === d.id);
+    return open ? `<a class="drow" href="${link(d.id)}" data-tip="${esc(d.id)}"${d.id === at.machine ? ` aria-current="true"` : ""}>${body}</a>` : `<div class="drow" data-tip="${esc(d.id)}">${body}</div>`;
+  }).join("") || `<p class="hint">Málo miesta nie je nikde.</p>`}`;
+}
+$("#filter").addEventListener("click", (e) => {
+  const b = (e.target as Element).closest("button");
+  if (!b) return;
+  low = b.hasAttribute("data-low");
+  overview();
+  $<HTMLElement>(`#filter button[aria-pressed="true"]`).focus();
+});
+$("#sort").addEventListener("change", overview);
+
+// The card with the disks of the machine under the pointer or the focus; the other machines fade on the bar above.
+const tip = $<HTMLElement>("#tip");
+function showTip(el: HTMLElement | null) {
+  const d = el && disks.find((x) => x.id === el.dataset.tip);
+  tip.hidden = !d;
+  $(".stack")?.classList.toggle("dim", !!d);
+  for (const i of document.querySelectorAll<HTMLElement>(".stack i")) i.classList.toggle("on", !!d && i.dataset.tip === d.id);
+  if (!d || !el) return;
+  tip.innerHTML = `<h3>${emblem(d.machine)}${esc(d.name)}<span>spolu ${size(d.size)}</span></h3>${d.volumes.map((v) => {
+    const level = diskLevel(v.machine, v.used, v.size);
+    return `<div><p><span>${esc(v.name)}</span><span class="${level === "ok" ? "" : "low"}">voľných ${size(v.size - v.used)}</span></p><span class="m-${v.machine}">${gauge(v.used / v.size)}</span><p class="sub"><span>${size(v.used)} z ${size(v.size)}</span><span>${percent(v.used / v.size, 1)}</span></p></div>`;
+  }).join("")}`;
+  const r = el.getBoundingClientRect(), box = tip.getBoundingClientRect();
+  const row = el.classList.contains("drow");
+  const left = Math.min(Math.max(8, row ? r.left + 190 : r.left), document.documentElement.clientWidth - box.width - 8);
+  const over = r.top - box.height - 6;
+  tip.style.left = `${left + window.scrollX}px`;
+  tip.style.top = `${(over > 8 ? over : r.bottom + 6) + window.scrollY}px`;
+}
+for (const type of ["pointerover", "focusin"]) $("#view").addEventListener(type, (e) => {
+  if (type === "pointerover" && (e as PointerEvent).pointerType === "touch") return;
+  showTip((e.target as Element).closest<HTMLElement>("[data-tip]"));
+});
+$("#view").addEventListener("pointerleave", () => showTip(null));
+$("#view").addEventListener("focusout", () => showTip(null));
+
+// ---- The open machine ----
 
 // The parts of one machine; one that is made of several folders folds them out.
 function catRow(m: string, c: Cat, max: number) {
-  const bar = (tag: string, attr: string, mark: string) =>
-    `<${tag}${attr}><span class="fname">${esc(c.name)}${mark}</span>${gauge(c.size / max, "")}<span class="v">${size(c.size)}</span><span class="d"></span></${tag}>`;
-  if (c.paths.length === 1) return `<li>${bar("a", ` href="${esc(link(m, c.paths[0]!))}"`, "")}</li>`;
-  return `<li><details data-paths="${esc(JSON.stringify(c.paths))}">${bar("summary", "", "")}<div></div></details></li>`;
+  const bar = (tag: string, attr: string) =>
+    `<${tag}${attr}><span class="fname">${esc(c.name)}</span>${gauge(c.size / max)}<span class="v">${size(c.size)}</span></${tag}>`;
+  if (c.paths.length === 1) return `<li>${bar("a", ` href="${esc(link(m, c.paths[0]!))}"`)}</li>`;
+  return `<li><details data-paths="${esc(JSON.stringify(c.paths))}">${bar("summary", "")}<div></div></details></li>`;
 }
 
 function machine(s: Scan) {
-  const used = sum(s, "used"), all = sum(s, "size");
+  const d = disks.find((x) => x.id === s.machine)!;
   const max = Math.max(...s.cats.map((c) => c.size), s.hidden);
-  const parts = s.parts.filter((p) => p.size > 5e9);
-  const notes = [
-    s.ok ? "" : `Teraz neodpovedal, toto je stav z ${time(s.at)}.`,
-    s.twice > 1e9 ? `Časti majú spolu o ${size(s.twice)} viac, než je naozaj obsadené: kópie, ktoré zdieľajú miesto, sú v nich viackrát.` : "",
-  ].filter(Boolean);
-  $("#machine").innerHTML = `<h2>${esc(s.machine)}: obsadených ${size(used)} z ${size(all)}</h2>
-  ${parts.length > 1 ? `<ul class="parts">${parts.map((p) => `<li><span class="fname">${esc(p.path === "/" ? "systém (/)" : p.path)}</span>${gauge(p.used / p.size, diskLevel(s.machine, p.used, p.size))}<span class="v">voľných ${size(p.size - p.used)} z ${size(p.size)}</span></li>`).join("")}</ul>` : ""}
-  ${notes.map((n) => `<p class="hint">${esc(n)}</p>`).join("")}
-  ${list([...s.cats.map((c) => catRow(s.machine, c, max)),
-    ...(s.hidden > 5e8 ? [row({ name: "Nerozpísané", sub: s.machine === "x270" ? "bez hesla sa to nedá čítať" : "réžia disku", frac: s.hidden / max, bytes: s.hidden })] : [])])}`;
+  $("#machine").innerHTML = `<h2>${plate(s.machine)}<span>${esc(s.machine)}<small>obsadených ${size(d.used)} z ${size(d.size)}${s.ok ? "" : `, súbory sú z ${time(s.at)}, teraz neodpovedal`}</small></span></h2>
+    <ul class="vols">${d.volumes.map((v) => `<li class="m-${s.machine}"><p><span>${esc(v.name)}</span><span class="${diskLevel(s.machine, v.used, v.size) === "ok" ? "" : "low"}">voľných ${size(v.size - v.used)}</span></p>${gauge(v.used / v.size)}<p class="sub"><span>${size(v.used)} z ${size(v.size)}</span><span>${percent(v.used / v.size, 1)}</span></p></li>`).join("")}</ul>`;
+  $("#parts").className = $("#biggest").className = $("#folder").className = `m-${s.machine}`;
+  $("#parts").innerHTML = `${list([...s.cats.map((c) => catRow(s.machine, c, max)),
+    ...(s.hidden > 5e8 ? [row({ name: "Nerozpísané", sub: s.machine === "x270" ? "bez hesla sa to nedá čítať" : "réžia disku", frac: s.hidden / max, bytes: s.hidden })] : [])], " parts")}
+    ${s.twice > 1e9 ? `<p class="hint">Časti majú spolu o ${size(s.twice)} viac, než je naozaj obsadené: kópie, ktoré zdieľajú miesto, sú v nich viackrát.</p>` : ""}`;
 }
 
 // The folders of a part are asked for when it is folded out.
-$("#machine").addEventListener("toggle", async (e) => {
+$("#parts").addEventListener("toggle", async (e) => {
   const d = e.target as HTMLDetailsElement;
   const box = d.querySelector<HTMLElement>(":scope > div")!;
   if (!d.open || box.innerHTML) return;
@@ -80,7 +145,7 @@ let folderSeq = 0;
 async function folder(m: string, path: string) {
   const seq = ++folderSeq;
   const steps = path === "" ? [] : path === "/" ? ["/"] : path.split("/").map((_, i, all) => all.slice(0, i + 1).join("/") || "/");
-  $("#crumbs").innerHTML = [`<a href="${link(m)}">${esc(m)}</a>`, ...steps.map((p) => `<a href="${esc(link(m, p))}">${esc(p === "/" ? "/" : p === "~" ? "~" : p.slice(p.lastIndexOf("/") + 1))}</a>`)].join("<span>›</span>");
+  $("#crumbs").innerHTML = [`<a href="${link(m)}">${esc(m)}</a>`, ...steps.map((p) => `<a href="${esc(link(m, p))}">${esc(p === "/" ? "/" : p === "~" ? "~" : p.slice(p.lastIndexOf("/") + 1))}</a>`)].join(line("dalej"));
   const out = $<HTMLElement>("#folder");
   try {
     let f = await getJson<Folder>(`/stroje/disky/priecinok?m=${encodeURIComponent(m)}&p=${encodeURIComponent(path)}`);
@@ -89,7 +154,7 @@ async function folder(m: string, path: string) {
     if (seq !== folderSeq) return;
     const max = Math.max(f.items[0]?.size ?? 0, f.small);
     const small = f.small > 1e4
-      ? path.startsWith("~") ? `<li><details data-small="${esc(path)}"><summary><span class="fname">menšie než 1 MB</span>${gauge(f.small / max, "")}<span class="v">${size(f.small)}</span><span class="d"></span></summary><div></div></details></li>`
+      ? path.startsWith("~") ? `<li><details data-small="${esc(path)}"><summary><span class="fname">menšie než 1 MB</span>${gauge(f.small / max)}<span class="v">${size(f.small)}</span><span class="d"></span></summary><div></div></details></li>`
       : row({ name: path === "Windows" ? "skomprimovaný systém a drobné súbory" : "menšie než 1 MB", frac: f.small / max, bytes: f.small }) : "";
     out.innerHTML = list([...f.items.map((n) => nodeRow(m, n, max)), small]) + (f.more ? `<p class="hint">Ďalších ${f.more} menších položiek nájde hľadanie.</p>` : "");
   } catch (e) {
@@ -117,7 +182,8 @@ async function biggest(m: string) {
   try {
     const { files } = await getJson<{ files: Node[] }>(`/stroje/disky/najvacsie?m=${encodeURIComponent(m)}`);
     if (m !== at.machine) return;
-    out.innerHTML = list(files.map((f) => row({ href: link(m, f.path.slice(0, f.path.lastIndexOf("/")) || "/"), name: f.name, sub: f.path.slice(0, f.path.lastIndexOf("/")) || "/", frac: f.size / files[0]!.size, bytes: f.size, note: day(f.mtime) })));
+    const rows = files.map((f) => row({ href: link(m, f.path.slice(0, f.path.lastIndexOf("/")) || "/"), name: f.name, sub: f.path.slice(0, f.path.lastIndexOf("/")) || "/", frac: f.size / files[0]!.size, bytes: f.size, note: day(f.mtime) }));
+    out.innerHTML = list(rows.slice(0, 10)) + (rows.length > 10 ? `<details class="more"><summary>${line("dalej")}Ďalších ${rows.length - 10}</summary>${list(rows.slice(10))}</details>` : "");
   } catch (e) {
     out.innerHTML = fail(e, "Súbory sa nepodarilo načítať.");
   }
@@ -128,7 +194,7 @@ function show() {
   const moved = next.machine !== at.machine;
   at = next;
   if (moved) {
-    picks();
+    overview();
     machine(scans.find((s) => s.machine === at.machine)!);
     void biggest(at.machine);
   }
@@ -136,6 +202,7 @@ function show() {
   void folder(at.machine, at.path).then(() => {
     if (at.path) $("#h-priecinky").scrollIntoView({ block: "start" });
   });
+  if (moved && !at.path && location.hash) $("#machine").scrollIntoView({ block: "start" });
 }
 
 // ---- Search: what is over 1 MB comes at once, every other name after a pause in typing (a million names on hp's slow CPU). ----
@@ -202,7 +269,7 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === "Escape" && q.value) { close(); q.focus(); }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    const rows = [...document.querySelectorAll<HTMLElement>(".fsearch input, .picks a, .sizes a, .sizes summary")].filter((x) => x.checkVisibility());
+    const rows = [...document.querySelectorAll<HTMLElement>(".fsearch input, a.drow, .sizes a, .sizes summary")].filter((x) => x.checkVisibility());
     const i = rows.indexOf(document.activeElement as HTMLElement);
     const next = rows[Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1))];
     if (next) { e.preventDefault(); next.focus(); }
@@ -214,16 +281,26 @@ document.addEventListener("keydown", (e) => {
 });
 
 async function load() {
+  live(true, "Načítavam");
   try {
-    const { machines } = await getJson<{ machines: Scan[] }>("/stroje/disky/stroje");
+    // The live numbers may be missing (the collector on asus is off), the scan alone is enough for the page.
+    const [{ machines }, now] = await Promise.all([
+      getJson<{ machines: Scan[] }>("/stroje/disky/stroje"),
+      getJson<{ machines: Machine[] }>("/stroje/api").catch(() => null),
+    ]);
     scans = ORDER.flatMap((id) => machines.filter((s) => s.machine === id));
     if (!scans.length) throw new Error("Zoznam diskov je prázdny.");
-    $("#stamp").textContent = `Zmerané ${time(Math.max(...scans.map((s) => s.at)))}, meria sa päťkrát denne.`;
+    disks = rowsOf(volumes(now?.machines ?? [], scans));
+    live(true, now ? "Naživo" : "Posledné meranie");
+    const scanned = Math.max(...scans.map((s) => s.at));
+    $("#stamp").textContent = `súbory ${time(scanned)}`;
+    $<HTMLElement>("#stamp").title = "Súbory a priečinky sa merajú päťkrát denne, obsadené miesto je z tejto chvíle.";
     at = { machine: "", path: "" };
     show();
   } catch (e) {
-    $("#stamp").textContent = e instanceof Error && e.message !== "login" ? e.message : "Disky sa nepodarilo načítať.";
+    live(false, e instanceof Error && e.message !== "login" ? e.message : "Nepodarilo sa načítať");
   }
 }
 window.addEventListener("hashchange", show);
+$("#reload").addEventListener("click", load);
 void load();

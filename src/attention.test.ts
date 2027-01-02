@@ -47,9 +47,9 @@ test("vps is unknown, not broken, while x270 it is measured through sleeps", () 
 test("disks: over 85 %, under 10 GB free, and under 3 GB on hp", () => {
   const disk = (id: string, used: number, size: number) => run({ hosts: { [id]: host({ disk: [used * GB, size * GB] }) } });
   assert.equal(disk("asus", 85, 100).length, 0);
-  assert.deepEqual(disk("asus", 86, 100).map((a) => [a.level, a.text]), [["some", "disk je plný na 86 %"]]);
+  assert.deepEqual(disk("asus", 86, 100).map((a) => [a.level, a.text]), [["some", "systémový disk je plný na 86 %"]]);
   assert.equal(disk("asus", 465, 477)[0]?.level, "bad");
-  assert.equal(disk("asus", 31, 40)[0]?.level, "bad");
+  assert.deepEqual(disk("asus", 31, 40).map((a) => [a.level, a.text]), [["bad", "na systémovom disku je málo miesta"]]);
   assert.equal(disk("hp", 31, 40).length, 0);
   assert.equal(disk("hp", 38, 40)[0]?.level, "bad");
   assert.deepEqual(said(run({ hosts: { asus: host({ disks: [{ name: "Hitachi", used: 95 * GB, size: 100 * GB }] }) } })), ["asus: disk Hitachi je plný na 95 %"]);

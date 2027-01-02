@@ -4,10 +4,11 @@ Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a p
 Wikipédia strojov: článok o každom počítači (`src/wiki.ts`, texty a tabuľky v `src/wiki/`). Po prihlásení menom a heslom
 (`/stroje/zive`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
 a na `/stroje/disky` čo zapĺňa disky (časti stroja slovami, priečinky podľa veľkosti, najväčšie súbory) a hľadanie súboru
-na všetkých strojoch. Spolu je to jedna appka s časťami Prehľad, Disky a súbory, Procesy, AI a Weby (Ctrl+1 až 5,
-hľadanie Ctrl+K); na x270 ako appka Stroje (`karchi-stroje` v karchi-os). Navrchu `/stroje/zive` je, čo vyžaduje
-pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu), a ďalej ťažké úlohy na asuse, všetky disky
-a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
+na všetkých strojoch. Spolu je to jedna appka s časťami Prehľad, Záťaž, Procesy, Disky, Tokeny, Proxy a Weby (Ctrl+1 až 7,
+hľadanie Ctrl+K); na x270 ako appka Stroje (`karchi-stroje` v karchi-os). Vyzerá ako Columbia, prehľad strojov Bena Davisa
+(Karchi, 2. 1. 2027): stránky skladá `src/app.ts`, vzhľad je `static/stroje.css`, ikony a farba každého stroja `src/ikony.ts`.
+Hlavná stránka a encyklopédia majú svoj vzhľad. Čo vyžaduje pozornosť, počíta `src/attention.ts` (hranice diskov, RAM,
+výpadku, zálohy a zberu), obsadené miesto všade `src/volumes.ts`, tokeny a proxy `src/ai.ts`. Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
 - Beží na `hp` ako `systemctl --user` služba `dvoriste-web` na `127.0.0.1:8096`, za tunelom `dell-spevnik`.
 - Keď hp vypadne, weby na čítanie prevezme `e540`: `zastup/`.
@@ -49,7 +50,7 @@ bun install && bun run check   # typy
 
 Meno a heslo pre `/stroje/zive` nastavíš z ktoréhokoľvek svojho stroja v tailnete na
 http://<Tailscale adresa hp>:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
-„Zmeniť heslo“ na `/stroje/zive`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
+„Zmeniť heslo“ v menu účtu vpravo hore, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
 `data/login.json` a všetky prihlásenia sa odhlásia.
 
 Appka Stroje na x270 otvára `http://<Tailscale adresa hp>:8088/stroje/vstup`: stroju z `TRUSTED_PEERS` (Tailscale adresa

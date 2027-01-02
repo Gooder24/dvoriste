@@ -24,6 +24,7 @@ export function diskLevel(machine: string, used: number, size: number): Level | 
 const TZ = "Europe/Bratislava";
 const date = (ms: number) => new Date(ms).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ });
 export const gb = (b: number) => (b / GB).toLocaleString("sk-SK", { maximumFractionDigits: b < 10 * GB ? 1 : 0 });
+const decimal = (b: number) => (b / 1e9).toLocaleString("sk-SK", { maximumFractionDigits: b < 1e10 ? 1 : 0 }); // disks, as on the disks page
 const plural = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 
 type Input = {
@@ -50,7 +51,10 @@ export function attention({ machines, procs, scans, backup, proxy, now }: Input)
     for (const d of [...(m.disk ? [{ name: "", used: m.disk[0], size: m.disk[1] }] : []), ...m.disks]) {
       const level = diskLevel(m.id, d.used, d.size);
       if (level === "ok") continue;
-      add(level, m.id, `disk${d.name ? ` ${d.name}` : ""} je plný na ${Math.round((d.used / d.size) * 100)} %`, `voľných ${gb(Math.max(0, d.size - d.used))} GB`, "h-ulozisko");
+      // A small disk is short of space long before it is full in percent.
+      const [name, at] = d.name === "" ? ["systémový disk", "na systémovom disku"] : d.name === "home" ? ["disk s domovom", "na disku s domovom"] : [`disk ${d.name}`, `na disku ${d.name}`];
+      const share = d.used / d.size;
+      add(level, m.id, share > DISK_SHARE ? `${name} je plný na ${Math.round(share * 100)} %` : `${at} je málo miesta`, `voľných ${decimal(Math.max(0, d.size - d.used))} GB`, "h-ulozisko");
     }
     if (m.mem && m.mem[0] / m.mem[1] > RAM_SHARE) add("bad", m.id, `RAM je plná na ${Math.round((m.mem[0] / m.mem[1]) * 100)} %`, `${gb(m.mem[0])} z ${gb(m.mem[1])} GB`, "h-stroje");
   }

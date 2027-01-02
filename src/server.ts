@@ -12,9 +12,11 @@ import { makeDisks } from "./disks.ts";
 import { makeFiles } from "./files.ts";
 import { machines } from "./machines.ts";
 import { processes } from "./processes.ts";
-import { disky, heslo, home, prihlasenie, stroje } from "./pages.ts";
+import { disky, heslo, prihlasenie, stroje } from "./app.ts";
+import { home } from "./pages.ts";
 import { makeRepos } from "./repos.ts";
 import { checkAll, firstChecks, openDb, uptime, windowStart } from "./sites.ts";
+import { volumes } from "./volumes.ts";
 import { wiki } from "./wiki.ts";
 
 const PORT = Number(process.env.PORT ?? 8096);
@@ -137,8 +139,23 @@ async function overview() {
   } catch (e) {
     console.error("files failed", e);
   }
-  const { backup, proxy, ...shown } = load;
-  return { ...shown, attention: attention({ ...load, procs, scans, now: Date.now() }), at: Date.now() };
+  let summary: ReturnType<typeof disks.summary> = [];
+  try {
+    summary = disks.summary();
+  } catch (e) {
+    console.error("disks failed", e);
+  }
+  const known = snapshot.up.filter((u) => u.up !== null);
+  const { proxy, ...shown } = load;
+  return {
+    ...shown,
+    attention: attention({ ...load, procs, scans, now: Date.now() }),
+    volumes: volumes(load.machines, summary),
+    /** When the disks were last scanned, and how Karchi's websites are. */
+    scanned: Math.max(0, ...summary.map((s) => s.at)),
+    sites: { up: known.filter((u) => u.up).length, all: known.length, at: Math.max(0, ...known.map((u) => u.checked ?? 0)) * 1000 },
+    at: Date.now(),
+  };
 }
 
 createServer(async (req, res) => {
@@ -218,7 +235,7 @@ createServer(async (req, res) => {
         return send(res, 401, "text/plain; charset=utf-8", "Treba sa prihlásiť na dvoriste.xyz/stroje/zive.", PRIVATE);
       }
       if (path === LIVE) return send(res, 200, HTML, stroje(measured(), user), PRIVATE);
-      if (path === DISKS) return send(res, 200, HTML, disky(), PRIVATE);
+      if (path === DISKS) return send(res, 200, HTML, disky(user), PRIVATE);
       if (path === "/stroje/disky.js") return send(res, 200, "text/javascript; charset=utf-8", disksJs, PRIVATE);
       if (path === "/stroje/app.js") return send(res, 200, "text/javascript; charset=utf-8", appJs, PRIVATE);
       if (path === "/stroje/api") {
