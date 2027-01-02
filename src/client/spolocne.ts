@@ -40,3 +40,14 @@ export async function getJson<T>(url: string): Promise<T> {
   if (!res.ok) throw new Error(body.error ?? String(res.status));
   return body;
 }
+
+// Ctrl+1 to 5 open the parts of the app in the order of the row, Ctrl+K the search over the files.
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  const n = /^Digit([1-9])$/.exec(e.code);
+  const to = e.code === "KeyK" ? document.querySelector<HTMLElement>('#tabs [data-part="disky"]:not([aria-current])')
+    : n ? document.querySelectorAll<HTMLElement>("#tabs a")[Number(n[1]) - 1] : null;
+  if (!to) return;
+  e.preventDefault();
+  to.click();
+});

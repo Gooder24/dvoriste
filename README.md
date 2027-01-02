@@ -4,7 +4,8 @@ Karchiho hlavná stránka: kto som, moje stránky s dostupnosťou za 30 dní a p
 Wikipédia strojov: článok o každom počítači (`src/wiki.ts`, texty a tabuľky v `src/wiki/`). Po prihlásení menom a heslom
 (`/stroje/zive`) aj živé zaťaženie mojich strojov a všetky ich procesy (bežiace, naplánované, s chybou; ten istý zoznam ako Automatizácie vo Wefte) z Prehľadu dvora na asuse,
 a na `/stroje/disky` čo zapĺňa disky (časti stroja slovami, priečinky podľa veľkosti, najväčšie súbory) a hľadanie súboru
-na všetkých strojoch. Na x270 je to appka Disky (`karchi-disky` v karchi-os). Navrchu `/stroje/zive` je, čo vyžaduje
+na všetkých strojoch. Spolu je to jedna appka s časťami Prehľad, Disky a súbory, Procesy, AI a Weby (Ctrl+1 až 5,
+hľadanie Ctrl+K); na x270 ako appka Stroje (`karchi-stroje` v karchi-os). Navrchu `/stroje/zive` je, čo vyžaduje
 pozornosť (`src/attention.ts`: hranice diskov, RAM, výpadku, zálohy a zberu), a ďalej ťažké úlohy na asuse, všetky disky
 a CLIProxyAPI so spotrebou tokenov (`src/ai.ts`). Kľúče proxy ostávajú na asuse, zberač posiela len stav a čísla.
 
@@ -50,6 +51,9 @@ Meno a heslo pre `/stroje/zive` nastavíš z ktoréhokoľvek svojho stroja v tai
 http://<Tailscale adresa hp>:8088/stroje/heslo (staré heslo netreba, slúži aj pri zabudnutom), po prihlásení cez
 „Zmeniť heslo“ na `/stroje/zive`, alebo na hp príkazom `node src/heslo.ts <meno>`. Na hp sa uloží len hash do
 `data/login.json` a všetky prihlásenia sa odhlásia.
+
+Appka Stroje na x270 otvára `http://<Tailscale adresa hp>:8088/stroje/vstup`: stroju z `TRUSTED_PEERS` (Tailscale adresa
+v službe `dvoriste-web` na hp) dá server jednorazový lístok na minútu a ten ho na dvoriste.xyz prihlási bez hesla.
 
 Po piatich zlých pokusoch z jednej adresy čaká tá adresa 15 minút. Prihlásenie platí 30 dní.
 

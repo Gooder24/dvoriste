@@ -1,7 +1,7 @@
 // /stroje/disky: what fills the disks. A machine, its parts by size in plain words, its folders by size down to 1 MB,
 // its biggest files, and a search over every machine. The address after # says which machine and folder is open
-// (#e540:~/.cache), so Back works and a place can be linked. Keys: Ctrl+K search, Ctrl+1 to 5 machines, arrows move
-// over the rows, Backspace one folder up, Esc closes the search.
+// (#e540:~/.cache), so Back works and a place can be linked. Keys: Ctrl+K search, arrows move over the machines and
+// rows, Backspace one folder up, Esc closes the search.
 import { diskLevel } from "../attention.ts";
 import type { Cat, Folder, Hit, Node, Scan } from "../disks.ts";
 import type { Entry, FileHit } from "../files.ts";
@@ -31,9 +31,9 @@ const list = (rows: string[], kind = "") => `<ul class="sizes${kind}">${rows.joi
 const fail = (e: unknown, text: string) => `<p class="hint">${esc(e instanceof Error && e.message !== "login" ? e.message : text)}</p>`;
 
 function picks() {
-  $("#picks").innerHTML = scans.map((s, i) => {
+  $("#picks").innerHTML = scans.map((s) => {
     const used = sum(s, "used"), all = sum(s, "size");
-    return `<a href="${link(s.machine)}"${s.machine === at.machine ? ` aria-current="true"` : ""} title="Ctrl+${i + 1}">${icon(s.machine)}<span class="who">${esc(s.machine)}</span><span class="v">${Math.round((used / all) * 100)} %</span>${gauge(used / all, diskLevel(s.machine, used, all))}<span class="sub">voľných ${size(all - used)}</span></a>`;
+    return `<a href="${link(s.machine)}"${s.machine === at.machine ? ` aria-current="true"` : ""}>${icon(s.machine)}<span class="who">${esc(s.machine)}</span><span class="v">${Math.round((used / all) * 100)} %</span>${gauge(used / all, diskLevel(s.machine, used, all))}<span class="sub">voľných ${size(all - used)}</span></a>`;
   }).join("");
 }
 
@@ -198,18 +198,11 @@ $("#hits").addEventListener("click", (e) => { if ((e.target as Element).closest(
 // ---- Keys ----
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && !e.altKey && !e.shiftKey) {
-    const m = /^Digit([1-9])$/.exec(e.code);
-    if (e.code === "KeyK") { q.focus(); q.select(); }
-    else if (m && scans[Number(m[1]) - 1]) location.hash = link(scans[Number(m[1]) - 1]!.machine);
-    else return;
-    e.preventDefault();
-    return;
-  }
-  if (e.altKey || e.metaKey) return;
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyK") { e.preventDefault(); q.focus(); q.select(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === "Escape" && q.value) { close(); q.focus(); }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    const rows = [...document.querySelectorAll<HTMLElement>("main input, .picks a, .sizes a, .sizes summary")].filter((x) => x.checkVisibility());
+    const rows = [...document.querySelectorAll<HTMLElement>(".fsearch input, .picks a, .sizes a, .sizes summary")].filter((x) => x.checkVisibility());
     const i = rows.indexOf(document.activeElement as HTMLElement);
     const next = rows[Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1))];
     if (next) { e.preventDefault(); next.focus(); }

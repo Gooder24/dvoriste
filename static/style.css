@@ -229,6 +229,15 @@ section[id], h2[id] { scroll-margin-top: 11px; }
   .proc dl { grid-template-columns: 1fr; padding-left: 11px; }
 }
 
+/* The parts of the app Stroje */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 11px 0; }
+.tabs a { display: inline-flex; align-items: center; height: 33px; padding: 0 11px; border-radius: var(--radius); background: var(--panel); text-decoration: none; }
+.tabs a:hover { color: var(--text); background: var(--soft); }
+.tabs [aria-current] { background: var(--accent); color: var(--accent-text); }
+.tabs [aria-current]:hover { background: var(--accent); color: var(--accent-text); }
+[data-tab] > section:first-of-type > h2 { margin-top: 22px; }
+.account { margin-top: 44px; }
+
 /* /stroje/disky: a machine, its parts and folders as rows with a bar against the biggest one */
 [hidden] { display: none !important; }
 .fsearch kbd { font: inherit; padding: 0 6px; border-radius: var(--radius-s); background: var(--panel); }

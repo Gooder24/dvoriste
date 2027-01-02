@@ -371,6 +371,24 @@ async function refreshAi() {
   if (document.visibilityState === "visible") aiTimer = setTimeout(refreshAi, 60_000);
 }
 
+// ---- Parts: the address after # names a part, or a heading inside one (the links of what needs attention) ----
+
+function part() {
+  const id = decodeURIComponent(location.hash.slice(1)) || "prehlad";
+  const target = document.getElementById(id);
+  const tabs = [...document.querySelectorAll<HTMLElement>("[data-tab]")];
+  const now = tabs.find((t) => t.dataset.tab === id) ?? target?.closest<HTMLElement>("[data-tab]") ?? tabs[0]!;
+  for (const t of tabs) t.hidden = t !== now;
+  for (const a of document.querySelectorAll<HTMLElement>("#tabs a")) {
+    if (a.dataset.part === now.dataset.tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (target) target.scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", part);
+part();
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   refresh();

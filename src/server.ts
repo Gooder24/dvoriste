@@ -31,7 +31,7 @@ const PRIVATE = { "cache-control": "private, no-store", "x-robots-tag": "noindex
 const HTML = "text/html; charset=utf-8";
 // The load, processes and files; only for Karchi. Everything under /stroje that is not an article asks for the login.
 const LIVE = "/stroje/zive";
-const DISKS = "/stroje/disky"; // opens as an app on x270, so the login returns to it
+const DISKS = "/stroje/disky"; // the login returns to it
 
 // The clients of LIVE and DISKS, compiled from src/client by `bun run build`.
 const appJs = await readFile(join(ROOT, "dist/stroje.js"));
@@ -97,13 +97,18 @@ const ipOf = (req: IncomingMessage) =>
 // it has no Cloudflare header, the last X-Forwarded-For entry, which Apache adds itself, is a tailnet address, and it
 // names hp's address as the host, so a page whose own domain was pointed at hp (DNS rebinding) is not let in.
 const TAILNET_HOST = process.env.TAILNET_HOST ?? "hp-620:8088";  // the real address is set in the service unit on hp (Environment=), not in this public repo
+const peerOf = (req: IncomingMessage) => String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1)?.trim() ?? "";
 function fromTailnet(req: IncomingMessage) {
   if (req.headers["cf-connecting-ip"] !== undefined) return false;
   if ((req.headers.host ?? "").toLowerCase() !== TAILNET_HOST) return false;
-  const peer = String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1)?.trim() ?? "";
+  const peer = peerOf(req);
   const v4 = /^100\.(\d+)\.\d+\.\d+$/.exec(peer);
   return (v4 !== null && Number(v4[1]) >= 64 && Number(v4[1]) <= 127) || peer.toLowerCase().startsWith("fd7a:115c:a1e0:");
 }
+
+// Karchi's own notebook, by its tailnet address: the app Stroje on it opens /stroje/vstup there and is signed in by itself.
+const TRUSTED = (process.env.TRUSTED_PEERS ?? "").split(",").filter(Boolean); // set in the service unit on hp, like TAILNET_HOST
+const PUBLIC = process.env.PUBLIC_URL ?? "https://dvoriste.xyz";
 
 // A form sent by some other site the browser has open (CSRF): the browser marks it with Sec-Fetch-Site or Origin.
 function crossSite(req: IncomingMessage) {
@@ -158,6 +163,14 @@ createServer(async (req, res) => {
     }
     const article = wiki.get(path.replace(/\/$/, ""));
     if (article) return send(res, 200, HTML, article);
+    if (path === "/stroje/vstup") {
+      if (fromTailnet(req)) {
+        const ticket = TRUSTED.includes(peerOf(req)) ? auth.ticket() : null;
+        return redirect(res, 303, `${PUBLIC}/stroje/vstup${ticket ? `?t=${ticket}` : ""}`, PRIVATE);
+      }
+      const cookie = auth.redeem(url.searchParams.get("t") ?? "");
+      return redirect(res, 303, LIVE, cookie ? { "set-cookie": cookie, ...PRIVATE } : PRIVATE); // without one LIVE asks for the login
+    }
     if (path === "/stroje/prihlasenie") {
       const back = url.searchParams.get("kam") === "disky" ? DISKS : LIVE;
       if (req.method === "POST") {

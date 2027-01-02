@@ -157,19 +157,26 @@ ${siteRows(m, true)}
 </html>`;
 }
 
+// The app Stroje (x270: karchi-stroje in karchi-os): one row of parts over both pages; Ctrl+1 to 5 open them.
+const PARTS = [
+  ["prehlad", "Prehľad", "/stroje/zive#prehlad"],
+  ["disky", "Disky a súbory", "/stroje/disky"],
+  ["procesy", "Procesy", "/stroje/zive#procesy"],
+  ["ai", "AI", "/stroje/zive#ai"],
+  ["weby", "Weby", "/stroje/zive#weby"],
+] as const;
+const parts = (now: string) => `<nav class="tabs" id="tabs" aria-label="Časti">${PARTS.map(([id, name, href], i) =>
+  `<a href="${href}" data-part="${id}" title="Ctrl+${i + 1}"${id === now ? ` aria-current="page"` : ""}>${name}</a>`).join("")}</nav>`;
+
 export function stroje(m: Measured, user: string) {
-  return `${head("Procesy – Karchi")}
+  return `${head("Stroje – Karchi")}
 <header class="top">
-  <h1><a href="/stroje" class="home">Stroje</a> / Procesy</h1>
-  <p class="bio" id="stamp">Načítavam zaťaženie…</p>
-  <nav class="links" aria-label="Odkazy">
-    <span class="who">${esc(user)}</span>
-    <a href="/stroje/disky">Disky a súbory</a>
-    <a href="/stroje/heslo">Zmeniť heslo</a>
-    <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
-  </nav>
+  <h1><a href="/stroje" class="home">Stroje</a></h1>
+  ${parts("prehlad")}
 </header>
 <main>
+<div data-tab="prehlad">
+  <p class="hint" id="stamp">Načítavam zaťaženie…</p>
   <section aria-labelledby="h-pozor">
     <h2 id="h-pozor">Vyžaduje pozornosť</h2>
     <ul class="alerts" id="alerts" aria-live="polite"><li class="calm">Načítavam…</li></ul>
@@ -179,11 +186,20 @@ export function stroje(m: Measured, user: string) {
     <div class="jobs" id="jobs" hidden></div>
     <div class="machines" id="machines"></div>
   </section>
+  <section aria-labelledby="h-ulozisko">
+    <h2 id="h-ulozisko">Úložisko</h2>
+    <p class="hint" id="disks-sum">Načítavam disky…</p>
+    <ul class="disks" id="disks"></ul>
+  </section>
+</div>
+<div data-tab="procesy" hidden>
   <section aria-labelledby="h-procesy">
     <h2 id="h-procesy">Procesy</h2>
     <p class="hint" id="procs-sum">Načítavam procesy…</p>
     <div id="procs"></div>
   </section>
+</div>
+<div data-tab="ai" hidden>
   <section aria-labelledby="h-ai">
     <h2 id="h-ai">AI a proxy</h2>
     <div id="proxy"><p class="hint">Načítavam stav proxy…</p></div>
@@ -193,11 +209,8 @@ export function stroje(m: Measured, user: string) {
     </div>
     <div id="tokens"></div>
   </section>
-  <section aria-labelledby="h-ulozisko">
-    <h2 id="h-ulozisko">Úložisko</h2>
-    <p class="hint" id="disks-sum">Načítavam disky…</p>
-    <ul class="disks" id="disks"></ul>
-  </section>
+</div>
+<div data-tab="weby" hidden>
   <section aria-labelledby="h-vsetky">
     <h2 id="h-vsetky">Všetky stránky</h2>
     <p class="hint">Aj tie, ktoré na hlavnej stránke nie sú. ${esc(coverage(m, ALL))}</p>
@@ -206,6 +219,12 @@ ${siteRows(m, true)}
 ${siteRows(m, false)}
     </ul>
   </section>
+  <nav class="links account" aria-label="Účet">
+    <span class="who">${esc(user)}</span>
+    <a href="/stroje/heslo">Zmeniť heslo</a>
+    <form method="post" action="/stroje/odhlasenie"><button>Odhlásiť</button></form>
+  </nav>
+</div>
 </main>
 <script type="module" src="/stroje/app.js"></script>
 </body>
@@ -216,11 +235,11 @@ ${siteRows(m, false)}
 export function disky() {
   return `${head("Disky – Karchi")}
 <header class="top">
-  <h1><a href="/stroje" class="home">Stroje</a> / Disky</h1>
-  <p class="bio" id="stamp">Načítavam disky…</p>
-  <nav class="links" aria-label="Odkazy"><a href="/stroje/zive">Zaťaženie a procesy</a></nav>
+  <h1><a href="/stroje" class="home">Stroje</a></h1>
+  ${parts("disky")}
 </header>
 <main>
+  <p class="hint" id="stamp">Načítavam disky…</p>
   <form class="fsearch" role="search" id="search">
     <label for="q">Hľadaj súbor alebo priečinok na všetkých strojoch <kbd>Ctrl+K</kbd></label>
     <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" autofocus>
@@ -249,7 +268,7 @@ export function disky() {
 export function prihlasenie(error = "", disky = false) {
   return `${head("Prihlásenie – Karchi")}
 <header class="top">
-  <h1><a href="/stroje" class="home">Stroje</a> / Procesy</h1>
+  <h1><a href="/stroje" class="home">Stroje</a></h1>
   <p class="bio">Zaťaženie, procesy a súbory strojov vidí len Karchi.</p>
 </header>
 <main>

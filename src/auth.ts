@@ -52,7 +52,30 @@ export function makeAuth(dataDir: string) {
   const fails = new Map<string, number[]>();
   const recent = (ip: string) => (fails.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
 
+  // Tickets already used, until they would have expired anyway.
+  const used = new Map<string, number>();
+  const stamp = (l: Login, body: string) => createHmac("sha256", key).update(`vstup\n${body}\n${l.hash}`).digest("base64url");
+
   return {
+    /** A ticket that signs a browser in once, within a minute: the server gives it only to a trusted machine on the
+     *  tailnet, whose browser then carries it to the public address. Null before the first password. */
+    ticket(): string | null {
+      const l = login();
+      const body = `${Date.now() + 60_000}.${randomBytes(12).toString("base64url")}`;
+      return l ? `${body}.${stamp(l, body)}` : null;
+    },
+
+    /** The Set-Cookie value for a good ticket, null for a false, late or used one. */
+    redeem(ticket: string): string | null {
+      const l = login();
+      const [exp = "", nonce = "", sig = ""] = ticket.split(".");
+      const body = `${exp}.${nonce}`;
+      for (const [n, t] of used) if (t < Date.now()) used.delete(n);
+      if (!l || !same(sig, stamp(l, body)) || Number(exp) < Date.now() || used.has(nonce)) return null;
+      used.set(nonce, Number(exp));
+      return session(l);
+    },
+
     /** The signed-in name, or null. */
     user(cookieHeader: string | undefined): string | null {
       const raw = cookieHeader?.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);

@@ -159,3 +159,20 @@ test("logout() clears the cookie with the same attributes", async () => {
   assert.ok(out.startsWith(`${COOKIE}=;`));
   for (const attr of ["Max-Age=0", "HttpOnly", "Secure", "SameSite=Lax", "Path=/stroje"]) assert.ok(out.split("; ").includes(attr));
 });
+
+test("a ticket signs in once, within a minute, and not after a new password or a change of it", async () => {
+  const { auth } = await setup();
+  const good = auth.ticket()!;
+  assert.equal(auth.user(cookieOf(auth.redeem(good)!)), "karchi");
+  assert.equal(auth.redeem(good), null);
+  const late = auth.ticket()!;
+  now += 61_000;
+  assert.equal(auth.redeem(late), null);
+  const [exp, nonce, sig] = auth.ticket()!.split(".");
+  assert.equal(auth.redeem(`${Number(exp) + 1}.${nonce}.${sig}`), null);
+  assert.equal(auth.redeem(`${exp}.${nonce}x.${sig}`), null);
+  for (const bad of ["", "..", "a.b.c", `${exp}.${nonce}`]) assert.equal(auth.redeem(bad), null);
+  const old = auth.ticket()!;
+  await auth.set("karchi", "ine-spravne-heslo");
+  assert.equal(auth.redeem(old), null);
+});
